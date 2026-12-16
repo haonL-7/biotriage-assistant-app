@@ -26,27 +26,22 @@ jobs:
         run: |
           echo 'reactNativeArchitectures=arm64-v8a' >> android/gradle.properties
           echo 'android.packagingOptions.excludes=**/armeabi-v7a/**,**/x86/**,**/x86_64/**' >> android/gradle.properties
-      - name: Probe inline-modules node command (annotations on failure)
-        run: |
-          cd android
-          node --no-warnings --eval "require('expo/bin/autolinking')" expo-modules-autolinking mirror-kotlin-inline-modules \
-            --kotlin-files-mirror-directory "$PWD/../node_modules/expo/android/src/main/java/inline/modules" \
-            --inline-modules-list-directory "$PWD/../node_modules/expo/android/build/inline/modules" \
-            --watched-directories-serialized '[]' > /tmp/inline.log 2>&1 || { tail -n 20 /tmp/inline.log | cut -c1-900 | while IFS= read -r line; do echo "::error title=inline-node::$line"; done; exit 1; }
       - name: Gradle assembleRelease (JS bundle embedded; debug-keystore signed)
         id: gradle
         working-directory: android
         run: |
           set -o pipefail
           ./gradlew assembleRelease --no-daemon 2>&1 | tee /tmp/gradle.log | tail -n 60
-      - name: Report failure details (public annotations)
+      - name: Report failure details (public annotation, single message)
         if: failure()
         run: |
           if [ -f /tmp/gradle.log ]; then
-            grep -nE 'FAILURE:|What went wrong|> Task .* FAILED|error:|Execution failed|Caused by:' /tmp/gradle.log | head -n 10 | cut -c1-900 | while IFS= read -r line; do echo "::error title=gradle::$line"; done
-            N=$(grep -n 'FAILED' /tmp/gradle.log | head -1 | cut -d: -f1); N=${N:-5}
-            S=$((N>40 ? N-40 : 1))
-            sed -n "${S},$((N+3))p" /tmp/gradle.log | cut -c1-900 | while IFS= read -r line; do echo "::error title=gradle-ctx::$line"; done
+            N=$(grep -n 'FAILED' /tmp/gradle.log | head -1 | cut -d: -f1); N=${N:-60}
+            S=$((N>55 ? N-55 : 1))
+            MSG=$(sed -n "${S},$((N+6))p" /tmp/gradle.log | tr '\n' '|' | cut -c1-3500)
+            echo "::error title=gradle-ctx::${MSG}"
+            TAIL=$(tail -n 4 /tmp/gradle.log | tr '\n' '|' | cut -c1-900)
+            echo "::error title=gradle-tail::${TAIL}"
           fi
       - uses: actions/upload-artifact@v4
         with:
