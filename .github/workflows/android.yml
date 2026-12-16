@@ -37,6 +37,8 @@ jobs:
         run: |
           if [ -f /tmp/gradle.log ]; then
             grep -nE 'FAILURE:|What went wrong|> Task .* FAILED|error:|Execution failed|Caused by:' /tmp/gradle.log | head -n 12 | cut -c1-900 | while IFS= read -r line; do echo "::error title=gradle::$line"; done
+            L=$(grep -n "What went wrong" /tmp/gradle.log | head -1 | cut -d: -f1)
+            if [ -n "$L" ]; then sed -n "$((L)),$((L+30))p" /tmp/gradle.log | cut -c1-900 | while IFS= read -r line; do echo "::error title=gradle-detail::$line"; done; fi
             echo '--- tail ---'
             tail -n 6 /tmp/gradle.log | cut -c1-900 | while IFS= read -r line; do echo "::error title=gradle-tail::$line"; done
           fi
