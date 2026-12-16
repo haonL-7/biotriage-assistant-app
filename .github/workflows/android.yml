@@ -26,6 +26,13 @@ jobs:
         run: |
           echo 'reactNativeArchitectures=arm64-v8a' >> android/gradle.properties
           echo 'android.packagingOptions.excludes=**/armeabi-v7a/**,**/x86/**,**/x86_64/**' >> android/gradle.properties
+      - name: Probe inline-modules node command (annotations on failure)
+        run: |
+          cd android
+          node --no-warnings --eval "require('expo/bin/autolinking')" expo-modules-autolinking mirror-kotlin-inline-modules \
+            --kotlin-files-mirror-directory "$PWD/../node_modules/expo/android/src/main/java/inline/modules" \
+            --inline-modules-list-directory "$PWD/../node_modules/expo/android/build/inline/modules" \
+            --watched-directories-serialized '[]' > /tmp/inline.log 2>&1 || { tail -n 20 /tmp/inline.log | cut -c1-900 | while IFS= read -r line; do echo "::error title=inline-node::$line"; done; exit 1; }
       - name: Gradle assembleRelease (JS bundle embedded; debug-keystore signed)
         id: gradle
         working-directory: android
@@ -36,13 +43,10 @@ jobs:
         if: failure()
         run: |
           if [ -f /tmp/gradle.log ]; then
-            grep -nE 'FAILURE:|What went wrong|> Task .* FAILED|error:|Execution failed|Caused by:' /tmp/gradle.log | head -n 12 | cut -c1-900 | while IFS= read -r line; do echo "::error title=gradle::$line"; done
-            L=$(grep -n "What went wrong" /tmp/gradle.log | head -1 | cut -d: -f1)
-            if [ -n "$L" ]; then sed -n "$((L)),$((L+30))p" /tmp/gradle.log | cut -c1-900 | while IFS= read -r line; do echo "::error title=gradle-detail::$line"; done; fi
-            N=$(grep -n 'generateInlineModules' /tmp/gradle.log | head -1 | cut -d: -f1)
-            if [ -n "$N" ]; then sed -n "$((N-25)),$((N+3))p" /tmp/gradle.log | cut -c1-1200 | while IFS= read -r line; do echo "::error title=inline-ctx::$line"; done; fi
-            echo '--- tail ---'
-            tail -n 6 /tmp/gradle.log | cut -c1-900 | while IFS= read -r line; do echo "::error title=gradle-tail::$line"; done
+            grep -nE 'FAILURE:|What went wrong|> Task .* FAILED|error:|Execution failed|Caused by:' /tmp/gradle.log | head -n 10 | cut -c1-900 | while IFS= read -r line; do echo "::error title=gradle::$line"; done
+            N=$(grep -n 'FAILED' /tmp/gradle.log | head -1 | cut -d: -f1); N=${N:-5}
+            S=$((N>40 ? N-40 : 1))
+            sed -n "${S},$((N+3))p" /tmp/gradle.log | cut -c1-900 | while IFS= read -r line; do echo "::error title=gradle-ctx::$line"; done
           fi
       - uses: actions/upload-artifact@v4
         with:
