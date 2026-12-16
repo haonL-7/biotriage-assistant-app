@@ -27,8 +27,19 @@ jobs:
           echo 'reactNativeArchitectures=arm64-v8a' >> android/gradle.properties
           echo 'android.packagingOptions.excludes=**/armeabi-v7a/**,**/x86/**,**/x86_64/**' >> android/gradle.properties
       - name: Gradle assembleRelease (JS bundle embedded; debug-keystore signed)
+        id: gradle
         working-directory: android
-        run: ./gradlew assembleRelease --no-daemon
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon 2>&1 | tee /tmp/gradle.log | tail -n 60
+      - name: Report failure details (public annotations)
+        if: failure()
+        run: |
+          if [ -f /tmp/gradle.log ]; then
+            grep -nE 'FAILURE:|What went wrong|> Task .* FAILED|error:|Execution failed|Caused by:' /tmp/gradle.log | head -n 12 | cut -c1-900 | while IFS= read -r line; do echo "::error title=gradle::$line"; done
+            echo '--- tail ---'
+            tail -n 6 /tmp/gradle.log | cut -c1-900 | while IFS= read -r line; do echo "::error title=gradle-tail::$line"; done
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: biotriage-local-release-apk
