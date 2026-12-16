@@ -1,4 +1,4 @@
-name: Android build (prebuild + assembleDebug)
+name: Android release APK (prebuild + assembleRelease)
 
 on:
   push:
@@ -22,10 +22,14 @@ jobs:
         run: npm ci --no-audit --no-fund
       - name: Expo prebuild (CNG, applies llama.rn + expo-build-properties plugins)
         run: npx expo prebuild --platform android --no-install
-      - name: Gradle assembleDebug
+      - name: Slim APK to arm64-v8a only
+        run: |
+          echo 'reactNativeArchitectures=arm64-v8a' >> android/gradle.properties
+          echo 'android.packagingOptions.excludes=**/armeabi-v7a/**,**/x86/**,**/x86_64/**' >> android/gradle.properties
+      - name: Gradle assembleRelease (JS bundle embedded; debug-keystore signed)
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: biotriage-local-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          name: biotriage-local-release-apk
+          path: android/app/build/outputs/apk/release/*.apk
