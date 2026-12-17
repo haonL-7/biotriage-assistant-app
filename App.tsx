@@ -2,10 +2,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 import type { MemoryDoc } from "./src/core/memory.ts";
 import type { QAScope } from "./src/logic/qa.ts";
 import { loadMemoryDocs } from "./src/storage/memoryStore.ts";
+import { FadeIn } from "./src/ui/components.tsx";
 import { colors } from "./src/ui/theme.ts";
 import HomeScreen from "./src/ui/screens/HomeScreen.tsx";
 import ImportScreen from "./src/ui/screens/ImportScreen.tsx";
@@ -19,6 +20,15 @@ const TABS: { key: Tab; label: string; icon: keyof typeof Ionicons.glyphMap; ico
 ];
 
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <Shell />
+    </SafeAreaProvider>
+  );
+}
+
+function Shell() {
+  const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<Tab>("home");
   const [docs, setDocs] = useState<MemoryDoc[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -40,11 +50,15 @@ export default function App() {
     setTab("qa");
   }, []);
 
+  const onHome = tab === "home";
+
   return (
-    <SafeAreaProvider>
-      <StatusBar style={tab === "home" ? "light" : "dark"} />
-      <SafeAreaView style={styles.root} edges={["top", "left", "right", "bottom"]}>
-        <View style={styles.content}>
+    <View style={[styles.root, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+      {/* Status-bar band: dark on Home so it blends into the hero gradient; light elsewhere. */}
+      <StatusBar style={onHome ? "light" : "dark"} />
+      <View style={{ height: insets.top, backgroundColor: onHome ? colors.accentDeep : colors.bg }} />
+      <View style={styles.content}>
+        <FadeIn key={tab} style={styles.content} offset={6}>
           {tab === "home" ? (
             <HomeScreen
               memoryCount={docs.length}
@@ -57,6 +71,7 @@ export default function App() {
           {tab === "memory" ? (
             <ImportScreen
               docs={docs}
+              loaded={loaded}
               onDocsChange={setDocs}
               onOpenQa={() => openQa(docs.length ? "memory" : "corpus")}
             />
@@ -64,37 +79,51 @@ export default function App() {
           {tab === "qa" ? (
             <QAScreen docs={docs} initialScope={qaScope} onGoImport={() => setTab("memory")} />
           ) : null}
-        </View>
-        <View style={styles.tabBar}>
-          {TABS.map((t) => {
-            const active = tab === t.key;
-            return (
-              <Pressable
-                key={t.key}
-                style={styles.tab}
-                onPress={() => setTab(t.key)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: active }}
-              >
-                <Ionicons name={active ? t.iconActive : t.icon} size={22} color={active ? colors.accent : colors.faint} />
-                <Text style={[styles.tabText, active && styles.tabTextActive]}>{t.label}</Text>
-                <View style={[styles.tabDot, active && styles.tabDotActive]} />
-              </Pressable>
-            );
-          })}
-        </View>
-      </SafeAreaView>
-    </SafeAreaProvider>
+        </FadeIn>
+      </View>
+      <View style={[styles.tabBar, { paddingBottom: Math.max(insets.bottom, 6) }]} accessibilityRole="tablist">
+        {TABS.map((t) => {
+          const active = tab === t.key;
+          return (
+            <Pressable
+              key={t.key}
+              style={styles.tab}
+              onPress={() => setTab(t.key)}
+              accessibilityRole="tab"
+              accessibilityLabel={t.label}
+              accessibilityState={{ selected: active }}
+              hitSlop={4}
+            >
+              {({ pressed }) => (
+                <>
+                  <View style={[styles.tabIconWrap, active && styles.tabIconWrapActive, pressed && !active && styles.tabIconWrapPressed]}>
+                    <Ionicons name={active ? t.iconActive : t.icon} size={21} color={active ? colors.accent : colors.faint} />
+                  </View>
+                  <Text style={[styles.tabText, active && styles.tabTextActive]}>{t.label}</Text>
+                </>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   content: { flex: 1 },
-  tabBar: { flexDirection: "row", backgroundColor: colors.card, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 6, paddingBottom: 4 },
-  tab: { flex: 1, alignItems: "center", gap: 2, paddingVertical: 4 },
+  tabBar: {
+    flexDirection: "row",
+    backgroundColor: colors.card,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.borderStrong,
+    paddingTop: 6,
+  },
+  tab: { flex: 1, alignItems: "center", gap: 2, paddingVertical: 2 },
+  tabIconWrap: { width: 52, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  tabIconWrapActive: { backgroundColor: colors.accentSoft },
+  tabIconWrapPressed: { backgroundColor: colors.surfaceMuted },
   tabText: { fontSize: 11, color: colors.faint, fontWeight: "600" },
-  tabTextActive: { color: colors.accent },
-  tabDot: { width: 4, height: 4, borderRadius: 2, backgroundColor: "transparent", marginTop: 2 },
-  tabDotActive: { backgroundColor: colors.accent },
+  tabTextActive: { color: colors.accent, fontWeight: "700" },
 });

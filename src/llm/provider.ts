@@ -28,11 +28,13 @@ export const llmProvider: LocalLlmProvider = {
   },
 
   async unload() {
-    if (ctx) {
-      try { await ctx.release(); } catch { /* ignore */ }
-    }
+    const c = ctx;
     ctx = null;
     currentPath = null;
+    if (c) {
+      try { await c.stopCompletion(); } catch { /* ignore */ }
+      try { await c.release(); } catch { /* ignore */ }
+    }
   },
 
   async generate(messages: LlmMessage[], onToken?: (token: string) => void): Promise<string> {
@@ -42,5 +44,11 @@ export const llmProvider: LocalLlmProvider = {
       (data) => { if (data && data.token && onToken) onToken(data.token); }
     );
     return String(res.text ?? "").trim();
+  },
+
+  async stop() {
+    if (ctx) {
+      try { await ctx.stopCompletion(); } catch { /* ignore */ }
+    }
   },
 };

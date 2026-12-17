@@ -26,6 +26,8 @@ export interface QAInput {
   scope: QAScope;
   memoryDocs: MemoryDoc[];
   corpusIndex: RagIndex | null;
+  /** Prebuilt index over `memoryDocs` (reuse across queries); built on the fly when omitted. */
+  memoryIndex?: MemoryIndex | null;
 }
 
 export const MAX_HITS = 6;
@@ -53,12 +55,33 @@ function enrich(c: Citation, hit: ScoredDoc): LocalCitation {
   };
 }
 
-function mergeNormalized(memHits: ScoredDoc[], corpusHits: ScoredDoc[]): ScoredDoc[] {
-  const normalize = (arr: ScoredDoc[]): ScoredDoc[] => {
-    const top = arr.length ? arr[0].score : 1;
-    return arr.map((h) => ({ score: top > 0 ? h.score / top : 0, doc: h.doc }));
-  };
-  return [...normalize(memHits), ...normalize(corpusHits)].sort((a, b) => b.score - a.score);
+function dedupe(hits: ScoredDoc[], prefix: string, seen: Set<string>): ScoredDoc[] {
+  const out: ScoredDoc[] = [];
+  for (const h of hits) {
+    const key = prefix + String(h.doc.id);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(h);
+  }
+  return out;
+}
+
+/**
+ * Memory hits always come first (in their own score order), then corpus hits.
+ * When both have hits, at least one slot is kept for the corpus so "全部" still shows site papers.
+ */
+export function mergeHits(memHits: ScoredDoc[], corpusHits: ScoredDoc[], limit: number): ScoredDoc[] {
+  const seen = new Set<string>();
+  const mem = dedupe(memHits, "m:", seen);
+  const corpus = dedupe(corpusHits, "c:", seen);
+  const memQuota = corpus.length > 0 ? Math.max(0, limit - 1) : limit;
+  const takenMem = mem.slice(0, memQuota);
+  return [...takenMem, ...corpus.slice(0, limit - takenMem.length)];
+}
+
+/** Build (or reuse) the index for the user's memory docs; null when there are none. */
+export function buildMemoryIndex(docs: MemoryDoc[]): MemoryIndex | null {
+  return docs.length > 0 ? new MemoryIndex(docs) : null;
 }
 
 export function answerQuery(input: QAInput): QAResult {
@@ -74,7 +97,8 @@ export function answerQuery(input: QAInput): QAResult {
   let corpusSearched = false;
 
   if ((scope === "memory" || scope === "all") && hasMemory) {
-    memHits.push(...new MemoryIndex(input.memoryDocs).search(query, scope === "all" ? 4 : MAX_HITS));
+    const idx = input.memoryIndex ?? new MemoryIndex(input.memoryDocs);
+    memHits.push(...idx.search(query, MAX_HITS));
   }
   if (scope === "corpus" || scope === "all") {
     if (input.corpusIndex) {
@@ -88,25 +112,11 @@ export function answerQuery(input: QAInput): QAResult {
     notices.push(
       corpusSearched
         ? "我的记忆为空，本次仅检索站点语料（" + input.corpusIndex!.docs.length + " 篇 bioTriage 论文）。"
-        : "我的记忆为空，请先在「导入」中导入 .txt / .md / .json 资料。"
+        : "我的记忆为空，请先在「我的记忆」页导入 .txt / .md / .json 资料。"
     );
   }
 
-  const ordered = scope === "all" && memHits.length && corpusHits.length
-    ? mergeNormalized(memHits, corpusHits)
-    : [...memHits, ...corpusHits];
-
-  const seen = new Set<string>();
-  const merged: ScoredDoc[] = [];
-  for (const h of ordered) {
-    const key = (isMemoryDoc(h.doc) ? "m:" : "c:") + String(h.doc.id);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    merged.push(h);
-    if (merged.length >= MAX_HITS) break;
-  }
-
-  const chosen = merged.slice(0, MAX_CITATIONS);
+  const chosen = mergeHits(memHits, corpusHits, MAX_CITATIONS);
   const answer = buildExtractiveAnswer(query, chosen, { maxCitations: MAX_CITATIONS, snippetChars: SNIPPET_CHARS });
   const citations = answer.citations.map((c, i) => enrich(c, chosen[i]));
   return {

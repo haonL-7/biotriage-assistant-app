@@ -7,4 +7,6 @@ export interface LocalLlmProvider {
   load(modelPath: string): Promise<void>;
   unload(): Promise<void>;
   generate(messages: LlmMessage[], onToken?: (token: string) => void): Promise<string>;
+  /** Ask a running generate() to finish early; it resolves with the partial text. */
+  stop(): Promise<void>;
 }

@@ -9,4 +9,5 @@ export const llmProvider: LocalLlmProvider = {
   async load(_modelPath: string) { throw new Error("端侧 LLM 仅在 iOS / Android 构建中可用"); },
   async unload() {},
   async generate(_messages: LlmMessage[]) { throw new Error("端侧 LLM 仅在 iOS / Android 构建中可用"); },
+  async stop() {},
 };

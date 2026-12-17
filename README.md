@@ -37,7 +37,7 @@
 
 - **端侧 LLM 受平台限制**：仅 iOS / Android 原生构建可用（Web 版是 stub，显示提示）；未在真机验证（本机无 Android SDK / Xcode）；不会自动下载模型（需用户自己准备 .gguf）。不接云端。
 - 不做云端证据评估、不做网络请求、不上传用户资料、不微调、无遥测。
-- 未实现跨设备同步、向量检索/嵌入、PDF/docx 导入、引用跳转外部浏览器（引用只在卡片内展开原文）。
+- 未实现跨设备同步、向量检索/嵌入、PDF/docx 导入。引用卡片可就地展开原文；有 http(s) 链接时可点「打开原文」由系统浏览器打开（仅用户点击触发）。
 - 未做 Android/iOS 原生构建（本机无 Android SDK / Xcode）；已 prebuild-ready，但未运行 `expo prebuild`。
 - 未在真机/模拟器上做 UI 视觉验证；已验证范围为 `tsc`、`node --test` 纯逻辑测试、Metro web export。
 
@@ -61,7 +61,7 @@ npm run web             # 可选：Web 开发服务器
 
 ```bash
 npx tsc --noEmit                    # 类型检查（通过，无输出）
-node --test tests/logic.test.ts     # 纯数据层：导入解析 / 切分 / 检索 / 抽取式回答 / 语料计数 / core 同步（10/10 通过）
+npm test                            # node --test：logic / llm / polish 三个文件（22/22 通过）
 ```
 
 ### prebuild（本机未执行原生构建）
@@ -94,7 +94,7 @@ app/
 │  ├─ ui/theme.ts + ui/screens/{Home,Import,QA}Screen.tsx
 │  └─ constants.ts               # 语料篇数 503、区分说明、占位文案
 ├─ assets/corpus/*.json          # 10 个语料 JSON（503 篇；不含 meta.json）
-├─ tests/logic.test.ts           # node --test（10 个用例）
+├─ tests/{logic,llm,polish}.test.ts  # node --test（22 个用例）
 └─ README.md
 ```
 
@@ -114,4 +114,4 @@ app/
 ## 离线保证
 
 - 应用源码中没有 `fetch` / `XMLHttpRequest` / `axios` / 任何服务器 URL；运行时只读取内置资源与本地文件。
-- 未引入 llama.rn 或任何原生 LLM 依赖；无遥测 SDK。
+- 端侧 LLM 仅用 llama.rn 在本机推理（不联网下载模型）；无遥测 SDK。唯一的外部跳转是用户点击引用链接时的 `Linking.openURL`。
