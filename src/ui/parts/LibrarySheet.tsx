@@ -190,12 +190,15 @@ function CorpusPane({ onAsk, corpus }: { onAsk: () => void; corpus: CorpusUpdate
       </View>
 
       <View style={styles.updateBox}>
+        <View style={styles.updateIcon}>
+          <Ionicons name={corpus.stats.updated ? "cloud-done-outline" : "archive-outline"} size={17} color={colors.indigo} />
+        </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.updateTitle}>{corpus.stats.updated && corpus.stats.updatedAt ? "已联网更新至 " + formatImportedAt(corpus.stats.updatedAt) : "内置语料快照（" + corpus.stats.bundled + " 篇）"}</Text>
-          <Text style={type.caption}>{corpus.message || "联网从 bioTriage 仓库拉取最新语料（jsDelivr / GitHub 镜像）"}</Text>
+          <Text style={[styles.updateMsg, corpus.status === "error" && { color: colors.danger }, corpus.status === "done" && { color: colors.success }]}>{corpus.message || "联网从 bioTriage 仓库拉取最新语料（jsDelivr / GitHub 镜像）"}</Text>
         </View>
-        <PressableScale onPress={() => void corpus.update()} disabled={corpus.status === "updating"} style={styles.updateBtn} accessibilityRole="button" accessibilityLabel="检查并更新语料">
-          {corpus.status === "updating" ? <ActivityIndicator size="small" color={colors.moss} /> : <Ionicons name="cloud-download-outline" size={15} color={colors.moss} />}
+        <PressableScale onPress={() => void corpus.update()} disabled={corpus.status === "updating"} scaleTo={0.94} style={[styles.updateBtn, corpus.status === "updating" && { opacity: 0.7 }]} pressedStyle={{ backgroundColor: colors.mossTint }} accessibilityRole="button" accessibilityLabel="检查并更新语料" accessibilityState={{ busy: corpus.status === "updating" }}>
+          {corpus.status === "updating" ? <ActivityIndicator size="small" color={colors.moss} style={{ transform: [{ scale: 0.75 }] }} /> : <Ionicons name="refresh" size={14} color={colors.moss} />}
           <Text style={styles.updateBtnText}>{corpus.status === "updating" ? "更新中" : "更新"}</Text>
         </PressableScale>
       </View>
@@ -246,14 +249,16 @@ const styles = StyleSheet.create({
   lock: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: space.lg },
 
   corpusHero: { flexDirection: "row", alignItems: "center", gap: space.lg, marginBottom: space.lg, paddingHorizontal: 2 },
-  corpusNum: { fontSize: 44, lineHeight: 48, fontWeight: "800", letterSpacing: -1.5, color: colors.indigo },
+  corpusNum: { fontSize: 44, lineHeight: 48, fontWeight: "600", letterSpacing: -1, color: colors.indigo, fontFamily: type.serif.fontFamily },
   barRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 7 },
   barLabel: { width: 112, fontSize: 12.5, color: colors.ink2 },
   barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.indigoTint, overflow: "hidden" },
   barFill: { height: 8, borderRadius: 4, backgroundColor: colors.indigo },
-  updateBox: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.sunken },
-  updateTitle: { fontSize: 12.5, fontWeight: "700", color: colors.ink, marginBottom: 2 },
-  updateBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.mossSoft },
+  updateBox: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: space.md, paddingVertical: 13, paddingHorizontal: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper },
+  updateIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.indigoSoft, alignItems: "center", justifyContent: "center" },
+  updateTitle: { fontSize: 14, lineHeight: 19, fontWeight: "700", color: colors.ink },
+  updateMsg: { fontSize: 11.5, lineHeight: 16, color: colors.ink3, marginTop: 2 },
+  updateBtn: { flexDirection: "row", alignItems: "center", gap: 3, height: 30, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.mossSoft, backgroundColor: colors.paper },
   updateBtnText: { fontSize: 12.5, fontWeight: "700", color: colors.moss },
   barNum: { width: 26, textAlign: "right", fontSize: 12, fontWeight: "700", color: colors.ink },
   cta: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: space.lg, paddingVertical: 14, borderRadius: radius.pill, backgroundColor: colors.ink, ...shadow(2) },

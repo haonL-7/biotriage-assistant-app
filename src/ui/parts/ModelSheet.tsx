@@ -94,49 +94,71 @@ export default function ModelSheet({ visible, onClose, llm, generating }: Props)
             ) : null}
           </View>
 
-          <View style={styles.group}>
-            <Text style={[type.overline, { padding: space.lg, paddingBottom: space.sm }]}>下载推荐模型（App 内下载）</Text>
+          {llm.installedModels.length > 0 ? (
+            <>
+              <View style={styles.sectionHead}>
+                <Text style={type.overline}>已下载 · {llm.installedModels.length}</Text>
+              </View>
+              <View style={[styles.group, { marginTop: 0 }]}>
+                {llm.installedModels.map((m, i) => {
+                  const active = settings.modelPath === m.path;
+                  return (
+                    <View key={m.path} style={[styles.row, i > 0 && styles.divider, active && { backgroundColor: colors.mossTint }]}>
+                      <View style={[styles.tile, active && { backgroundColor: colors.moss }]}>
+                        <Ionicons name={active ? "hardware-chip" : "hardware-chip-outline"} size={16} color={active ? colors.white : colors.moss} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.rowTitle} numberOfLines={1}>{m.name}</Text>
+                        <View style={styles.metaRow}>
+                          <Text style={styles.meta}>{formatBytes(m.sizeBytes)}</Text>
+                          {active ? <Text style={styles.tag}>当前模型</Text> : null}
+                        </View>
+                      </View>
+                      {!active || status !== "ready" ? (
+                        <Pressable onPress={() => void llm.selectInstalled(m)} hitSlop={8} style={({ pressed }) => [styles.useBtn, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel={"使用 " + m.name}>
+                          <Text style={styles.useBtnText}>使用</Text>
+                        </Pressable>
+                      ) : null}
+                      <Pressable onPress={() => void llm.deleteInstalledModel(m)} hitSlop={8} accessibilityRole="button" accessibilityLabel={"删除 " + m.name} style={({ pressed }) => [styles.trash, pressed && { backgroundColor: colors.dangerSoft }]}>
+                        {({ pressed }) => <Ionicons name="trash-outline" size={16} color={pressed ? colors.danger : colors.ink3} />}
+                      </Pressable>
+                    </View>
+                  );
+                })}
+              </View>
+            </>
+          ) : null}
+
+          <View style={styles.sectionHead}>
+            <Text style={type.overline}>推荐模型 · App 内下载</Text>
+          </View>
+          <View style={[styles.group, { marginTop: 0 }]}>
             {MODEL_PRESETS.map((p, i) => {
               const dl = llm.downloadingId === p.id;
               const anyDl = llm.downloadingId !== null;
               const disabled = anyDl || locked;
               return (
-                <PressableScale key={p.id} onPress={() => void llm.downloadModel(p)} disabled={disabled} scaleTo={0.99} style={[styles.row, i > 0 && styles.divider, disabled && !dl && { opacity: 0.45 }]} pressedStyle={{ backgroundColor: colors.sunken }} accessibilityRole="button" accessibilityLabel={"下载 " + p.name + " " + p.quant}>
-                  <Ionicons name="cloud-download-outline" size={18} color={colors.moss} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.rowTitle}>{p.name} · {p.quant}（{p.sizeMB} MB）</Text>
-                    <Text style={type.caption}>{p.note}</Text>
+                <PressableScale key={p.id} onPress={() => void llm.downloadModel(p)} disabled={disabled} scaleTo={0.99} style={[styles.row, i > 0 && styles.divider, disabled && !dl && { opacity: 0.45 }]} pressedStyle={{ backgroundColor: colors.sunken }} accessibilityRole="button" accessibilityLabel={"下载 " + p.name + " " + p.quant} accessibilityState={{ busy: dl }}>
+                  <View style={styles.tile}>
+                    <Ionicons name="cube-outline" size={16} color={colors.moss} />
                   </View>
-                  {dl ? <ActivityIndicator size="small" color={colors.moss} /> : <Text style={styles.dlAction}>{anyDl ? "…" : "下载"}</Text>}
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rowTitle} numberOfLines={1}>{p.name}</Text>
+                    <View style={styles.metaRow}>
+                      <Text style={styles.quant}>{p.quant}</Text>
+                      <Text style={styles.meta}>{p.sizeMB} MB</Text>
+                    </View>
+                    <Text style={[type.caption, { marginTop: 3 }]}>{p.note}</Text>
+                  </View>
+                  <View style={[styles.dlPill, dl && styles.dlPillActive]}>
+                    {dl ? <ActivityIndicator size="small" color={colors.moss} style={{ transform: [{ scale: 0.75 }] }} /> : <Ionicons name="arrow-down" size={13} color={colors.moss} />}
+                    <Text style={styles.dlAction}>{dl ? "下载中" : "下载"}</Text>
+                  </View>
                 </PressableScale>
               );
             })}
           </View>
           {llm.downloadMsg ? <Notice tone="error" text={llm.downloadMsg} style={{ marginTop: space.md }} /> : null}
-          {llm.installedModels.length > 0 ? (
-            <View style={styles.group}>
-              <Text style={[type.overline, { padding: space.lg, paddingBottom: space.sm }]}>已下载的模型（{llm.installedModels.length}）</Text>
-              {llm.installedModels.map((m, i) => {
-                const active = settings.modelPath === m.path;
-                return (
-                  <View key={m.path} style={[styles.row, i > 0 && styles.divider]}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.rowTitle} numberOfLines={1}>{m.name}</Text>
-                      <Text style={type.caption}>{formatBytes(m.sizeBytes)}{active ? " · 当前模型" : ""}</Text>
-                    </View>
-                    {!active || status !== "ready" ? (
-                      <Pressable onPress={() => void llm.selectInstalled(m)} hitSlop={8} style={styles.useBtn} accessibilityRole="button" accessibilityLabel={"使用 " + m.name}>
-                        <Text style={styles.useBtnText}>使用</Text>
-                      </Pressable>
-                    ) : null}
-                    <Pressable onPress={() => void llm.deleteInstalledModel(m)} hitSlop={8} accessibilityRole="button" accessibilityLabel={"删除 " + m.name} style={{ padding: 6 }}>
-                      <Ionicons name="trash-outline" size={16} color={colors.ink3} />
-                    </Pressable>
-                  </View>
-                );
-              })}
-            </View>
-          ) : null}
           {error ? <Notice tone="error" text={error} style={{ marginTop: space.md }} /> : null}
         </>
       )}
@@ -157,9 +179,18 @@ export default function ModelSheet({ visible, onClose, llm, generating }: Props)
 
 const styles = StyleSheet.create({
   unsupported: { alignItems: "center", gap: 8, paddingVertical: space.xl, paddingHorizontal: space.lg, borderRadius: radius.lg, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
-  dlAction: { fontSize: 13, fontWeight: "700", color: colors.moss },
-  useBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.mossSoft, marginRight: 4 },
-  useBtnText: { fontSize: 12.5, fontWeight: "700", color: colors.moss },
+  sectionHead: { marginTop: space.xl, marginBottom: space.sm, paddingHorizontal: 2 },
+  tile: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.mossTint, alignItems: "center", justifyContent: "center" },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 },
+  meta: { fontSize: 11.5, color: colors.ink3 },
+  quant: { ...type.mono, fontSize: 10.5, color: colors.ink2, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5, backgroundColor: colors.sunken, overflow: "hidden" },
+  tag: { fontSize: 10.5, fontWeight: "800", color: colors.moss, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: colors.mossSoft, overflow: "hidden" },
+  dlPill: { flexDirection: "row", alignItems: "center", gap: 3, height: 30, paddingHorizontal: 11, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.mossSoft, backgroundColor: colors.paper },
+  dlPillActive: { backgroundColor: colors.mossTint, paddingLeft: 4 },
+  dlAction: { fontSize: 12.5, fontWeight: "700", color: colors.moss },
+  useBtn: { height: 30, justifyContent: "center", paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.moss },
+  useBtnText: { fontSize: 12.5, fontWeight: "700", color: colors.white },
+  trash: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", marginRight: -6 },
   stateCard: { flexDirection: "row", alignItems: "center", gap: 14, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
   stateIcon: { width: 48, height: 48, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   stateTitle: { fontSize: 15.5, fontWeight: "800" },

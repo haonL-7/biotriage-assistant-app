@@ -1,10 +1,10 @@
 // "历史对话" sheet: browse, reopen or delete persisted conversation threads.
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { formatImportedAt } from "../../logic/importParser.ts";
 import type { ThreadRecord } from "../../logic/threads.ts";
-import { PressableScale, Sheet, type IconName } from "../components.tsx";
-import { colors, radius, space, type } from "../theme.ts";
+import { PressableScale, Sheet } from "../components.tsx";
+import { colors, radius, shadow, space, type } from "../theme.ts";
 
 interface Props {
   visible: boolean;
@@ -20,46 +20,92 @@ export default function HistorySheet({ visible, onClose, threads, currentId, onO
   return (
     <Sheet visible={visible} onClose={onClose} title="历史对话" subtitle="保存在本机 · 最多保留 30 个对话" icon="time-outline">
       <PressableScale onPress={onNew} style={styles.newBtn} accessibilityRole="button" accessibilityLabel="开始新对话">
-        <Ionicons name="add" size={16} color={colors.white} />
+        <Ionicons name="add" size={18} color={colors.white} />
         <Text style={styles.newText}>开始新对话</Text>
       </PressableScale>
+
+      <View style={styles.listHead}>
+        <Text style={type.overline}>最近 · {threads.length}</Text>
+      </View>
+
       {threads.length === 0 ? (
         <View style={styles.empty}>
-          <Ionicons name="time-outline" size={22} color={colors.ink3} />
-          <Text style={[type.small, { textAlign: "center" }]}>还没有历史对话。提问后会自动保存到本机。</Text>
+          <View style={styles.emptyArt}>
+            <Ionicons name="chatbubbles-outline" size={24} color={colors.moss} />
+          </View>
+          <Text style={type.heading}>还没有历史对话</Text>
+          <Text style={[type.small, { textAlign: "center" }]}>提问后会自动保存到本机，{"\n"}随时回到这里继续。</Text>
         </View>
       ) : (
-        <ScrollView style={{ maxHeight: 420 }} showsVerticalScrollIndicator={false}>
-          <View style={styles.list}>
-            {threads.map((t, i) => (
-              <View key={t.id} style={[styles.row, i > 0 && styles.divider]}>
-                <Pressable onPress={() => onOpen(t.id)} style={styles.rowMain} accessibilityRole="button" accessibilityLabel={"打开对话：" + t.title}>
-                  <View style={styles.rowText}>
+        <View style={styles.list}>
+          {threads.map((t, i) => {
+            const current = t.id === currentId;
+            return (
+              <View key={t.id} style={[styles.row, i > 0 && styles.divider, current && styles.rowCurrent]}>
+                {current ? <View style={styles.accent} /> : null}
+                <Pressable
+                  onPress={() => onOpen(t.id)}
+                  style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.6 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={"打开对话：" + t.title + (current ? "（当前）" : "")}
+                >
+                  <View style={[styles.rowIcon, current && { backgroundColor: colors.moss }]}>
+                    <Ionicons name={current ? "chatbubble-ellipses" : "chatbubble-ellipses-outline"} size={15} color={current ? colors.white : colors.moss} />
+                  </View>
+                  <View style={{ flex: 1 }}>
                     <Text style={styles.title} numberOfLines={1}>{t.title}</Text>
-                    <Text style={type.caption}>{formatImportedAt(t.updatedAt)} · {t.turns.length} 轮{t.id === currentId ? " · 当前" : ""}</Text>
+                    <View style={styles.metaRow}>
+                      <Text style={styles.meta}>{formatImportedAt(t.updatedAt)}</Text>
+                      <Text style={styles.meta}>·</Text>
+                      <Text style={styles.meta}>{t.turns.length} 轮</Text>
+                      {current ? <Text style={styles.currentTag}>当前</Text> : null}
+                    </View>
                   </View>
                 </Pressable>
-                <Pressable onPress={() => onDelete(t.id)} hitSlop={8} style={({ pressed }) => [styles.del, pressed && { backgroundColor: colors.dangerSoft }]} accessibilityRole="button" accessibilityLabel={"删除对话：" + t.title}>
-                  <Ionicons name="trash-outline" size={16} color={colors.ink3} />
+                <Pressable
+                  onPress={() => onDelete(t.id)}
+                  hitSlop={8}
+                  style={({ pressed }) => [styles.del, pressed && { backgroundColor: colors.dangerSoft }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={"删除对话：" + t.title}
+                >
+                  {({ pressed }) => <Ionicons name="trash-outline" size={16} color={pressed ? colors.danger : colors.ink3} />}
                 </Pressable>
               </View>
-            ))}
-          </View>
-        </ScrollView>
+            );
+          })}
+        </View>
       )}
+
+      <View style={styles.lock}>
+        <Ionicons name="lock-closed" size={11} color={colors.ink3} />
+        <Text style={type.caption}>对话只保存在本机，不会上传</Text>
+      </View>
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
-  newBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.moss, borderRadius: radius.md, paddingVertical: 12 },
-  newText: { color: colors.white, fontSize: 14, fontWeight: "700" },
-  empty: { alignItems: "center", gap: 8, paddingVertical: space.xxl },
-  list: { marginTop: space.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper, overflow: "hidden" },
-  row: { flexDirection: "row", alignItems: "center", paddingHorizontal: space.lg },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  rowMain: { flex: 1, paddingVertical: 12 },
-  rowText: { flex: 1 },
-  title: { fontSize: 14.5, fontWeight: "600", color: colors.ink, marginBottom: 2 },
-  del: { padding: 8, borderRadius: 8 },
+  newBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.ink, borderRadius: radius.pill, paddingVertical: 14, ...shadow(2) },
+  newText: { color: colors.white, fontSize: 15, fontWeight: "700" },
+
+  listHead: { marginTop: space.xl, marginBottom: space.sm, paddingHorizontal: 2 },
+
+  empty: { alignItems: "center", gap: 6, paddingVertical: space.xxl, paddingHorizontal: space.lg, borderRadius: radius.lg, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
+  emptyArt: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.mossTint, alignItems: "center", justifyContent: "center", marginBottom: 6 },
+
+  list: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", paddingLeft: 14, paddingRight: 8 },
+  rowCurrent: { backgroundColor: colors.mossTint },
+  accent: { position: "absolute", left: 0, top: 10, bottom: 10, width: 3, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: colors.moss },
+  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.lineStrong },
+  rowMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 13 },
+  rowIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.mossTint, alignItems: "center", justifyContent: "center" },
+  title: { fontSize: 14.5, lineHeight: 20, fontWeight: "700", color: colors.ink },
+  metaRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
+  meta: { fontSize: 11.5, color: colors.ink3 },
+  currentTag: { marginLeft: 3, fontSize: 10.5, fontWeight: "800", color: colors.moss, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: colors.mossSoft, overflow: "hidden" },
+  del: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", marginLeft: 4 },
+
+  lock: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: space.lg },
 });
