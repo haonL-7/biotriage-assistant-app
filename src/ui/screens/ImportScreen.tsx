@@ -5,7 +5,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-n
 import type { MemoryDoc } from "../../core/memory.ts";
 import { formatImportedAt, parseImportFile } from "../../logic/importParser.ts";
 import { saveMemoryDocs } from "../../storage/memoryStore.ts";
-import { colors } from "../theme.ts";
+import { colors, radius } from "../theme.ts";
 
 interface Props {
   docs: MemoryDoc[];
@@ -149,29 +149,29 @@ export default function ImportScreen({ docs, onDocsChange, onOpenQa }: Props) {
 
 const styles = StyleSheet.create({
   scroll: { flex: 1, backgroundColor: colors.bg },
-  container: { padding: 20, paddingBottom: 32 },
-  title: { fontSize: 24, fontWeight: "700", color: colors.text, marginTop: 8 },
-  subtitle: { fontSize: 13, color: colors.muted, marginTop: 4, marginBottom: 16 },
-  card: { backgroundColor: colors.card, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 18 },
-  cardTitle: { fontSize: 16, fontWeight: "700", color: colors.text, marginBottom: 8 },
-  cardText: { fontSize: 13, color: colors.muted, lineHeight: 20 },
-  primaryBtn: { backgroundColor: colors.accent, borderRadius: 10, paddingVertical: 12, alignItems: "center", marginTop: 14 },
+  container: { padding: 18, paddingBottom: 36 },
+  title: { fontSize: 26, fontWeight: "800", color: colors.text, marginTop: 6 },
+  subtitle: { fontSize: 12.5, color: colors.muted, marginTop: 4, marginBottom: 14 },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: 16, borderWidth: 1, borderColor: colors.border, marginBottom: 18, shadowColor: colors.shadow, shadowOpacity: 0.04, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  cardTitle: { fontSize: 16, fontWeight: "800", color: colors.text, marginBottom: 8 },
+  cardText: { fontSize: 12.5, color: colors.muted, lineHeight: 20 },
+  primaryBtn: { backgroundColor: colors.accent, borderRadius: radius.md, paddingVertical: 13, alignItems: "center", marginTop: 14 },
   primaryBtnDisabled: { opacity: 0.6 },
-  primaryBtnText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
-  message: { fontSize: 13, color: colors.text, marginTop: 10, lineHeight: 19 },
+  primaryBtnText: { color: "#FFFFFF", fontSize: 15, fontWeight: "700" },
+  message: { fontSize: 12.5, color: colors.text, marginTop: 10, lineHeight: 19 },
   listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
-  listTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
-  link: { fontSize: 13, color: colors.accent, fontWeight: "600" },
-  empty: { backgroundColor: colors.card, borderRadius: 12, padding: 18, borderWidth: 1, borderColor: colors.border },
+  listTitle: { fontSize: 15, fontWeight: "800", color: colors.text },
+  link: { fontSize: 13, color: colors.accent, fontWeight: "700" },
+  empty: { backgroundColor: colors.card, borderRadius: radius.md, padding: 18, borderWidth: 1, borderColor: colors.border },
   emptyText: { fontSize: 13, color: colors.muted },
-  docCard: { backgroundColor: colors.card, borderRadius: 12, padding: 14, borderWidth: 1, borderColor: colors.border, marginBottom: 10 },
-  docTitle: { fontSize: 15, fontWeight: "600", color: colors.text },
+  docCard: { backgroundColor: colors.card, borderRadius: radius.md, padding: 14, borderWidth: 1, borderColor: colors.border, marginBottom: 10 },
+  docTitle: { fontSize: 15, fontWeight: "700", color: colors.text },
   docMeta: { fontSize: 11, color: colors.muted, marginTop: 3 },
   docPreview: { fontSize: 12, color: colors.muted, marginTop: 6, lineHeight: 18 },
   docActions: { flexDirection: "row", alignItems: "center", marginTop: 10, gap: 14 },
-  deleteText: { fontSize: 13, color: colors.danger },
-  deleteConfirm: { backgroundColor: "#FDE8E7", borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
-  deleteConfirmText: { fontSize: 13, color: colors.danger, fontWeight: "600" },
+  deleteText: { fontSize: 13, color: colors.danger, fontWeight: "600" },
+  deleteConfirm: { backgroundColor: colors.dangerSoft, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
+  deleteConfirmText: { fontSize: 13, color: colors.danger, fontWeight: "700" },
   cancelText: { fontSize: 13, color: colors.muted },
-  footer: { fontSize: 11, color: colors.muted, marginTop: 18, textAlign: "center" },
+  footer: { fontSize: 11, color: colors.faint, marginTop: 18, textAlign: "center" },
 });
