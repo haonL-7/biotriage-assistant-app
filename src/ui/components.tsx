@@ -220,8 +220,8 @@ export function Skeleton({ width, height = 12, style }: { width: number | `${num
 }
 
 /** Bottom sheet rendered as an in-tree overlay (works the same on native and web). */
-export function Sheet({ visible, onClose, title, subtitle, icon, children }: {
-  visible: boolean; onClose: () => void; title: string; subtitle?: string; icon?: IconName; children: ReactNode;
+export function Sheet({ visible, onClose, title, subtitle, icon, children, scrollEnabled = true }: {
+  visible: boolean; onClose: () => void; title: string; subtitle?: string; icon?: IconName; children: ReactNode; scrollEnabled?: boolean;
 }) {
   const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(visible);
@@ -265,7 +265,7 @@ export function Sheet({ visible, onClose, title, subtitle, icon, children }: {
             </View>
             <IconButton icon="close" label="关闭" onPress={onClose} tone="filled" />
           </View>
-          <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView style={styles.sheetScroll} contentContainerStyle={styles.sheetBody} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} scrollEnabled={scrollEnabled}>
             {children}
           </ScrollView>
         </Animated.View>

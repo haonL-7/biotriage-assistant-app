@@ -8,7 +8,7 @@ import { corpusDomainCounts } from "../../data/corpus.ts";
 import { formatImportedAt } from "../../logic/importParser.ts";
 import { animateLayout, FadeIn, Notice, PressableScale, Segmented, Sheet, type IconName } from "../components.tsx";
 import { domainLabel } from "../format.ts";
-import Constellation from "./Constellation.tsx";
+import Galaxy from "./Galaxy";
 import type { CorpusUpdate, MemoryLibrary } from "../hooks.ts";
 import { colors, radius, shadow, space, type } from "../theme.ts";
 
@@ -32,8 +32,9 @@ function docIcon(d: MemoryDoc): IconName {
 }
 
 export default function LibrarySheet({ visible, tab, onTab, onClose, library, corpus, onAskIn }: Props) {
+  const [sheetScroll, setSheetScroll] = useState(true);
   return (
-    <Sheet visible={visible} onClose={onClose} title="资料库" subtitle="全部在本机 · 离线可检索" icon="albums-outline">
+    <Sheet visible={visible} onClose={onClose} title="资料库" subtitle="全部在本机 · 离线可检索" icon="albums-outline" scrollEnabled={sheetScroll}>
       <Segmented
         items={[
           { key: "memory", label: "我的记忆", count: library.loaded ? String(library.docs.length) : undefined },
@@ -43,7 +44,7 @@ export default function LibrarySheet({ visible, tab, onTab, onClose, library, co
         onChange={onTab}
       />
       <FadeIn key={tab} offset={6} style={{ marginTop: space.lg }}>
-        {tab === "memory" ? <MemoryPane library={library} onAsk={() => onAskIn("memory")} /> : <CorpusPane onAsk={() => onAskIn("corpus")} corpus={corpus} />}
+        {tab === "memory" ? <MemoryPane library={library} onAsk={() => onAskIn("memory")} /> : <CorpusPane onAsk={() => onAskIn("corpus")} corpus={corpus} onInteract={(on) => setSheetScroll(!on)} />}
       </FadeIn>
     </Sheet>
   );
@@ -165,7 +166,7 @@ function MemoryPane({ library, onAsk }: { library: MemoryLibrary; onAsk: () => v
   );
 }
 
-function CorpusPane({ onAsk, corpus }: { onAsk: () => void; corpus: CorpusUpdate }) {
+function CorpusPane({ onAsk, corpus, onInteract }: { onAsk: () => void; corpus: CorpusUpdate; onInteract: (on: boolean) => void }) {
   const domains = useMemo(() => corpusDomainCounts(), [corpus.stats]);
   const max = Math.max(1, ...domains.map((d) => d.count));
   const [view, setView] = useState<"star" | "list">("star");
@@ -184,7 +185,7 @@ function CorpusPane({ onAsk, corpus }: { onAsk: () => void; corpus: CorpusUpdate
       </View>
       {view === "star" ? (
         <View style={{ marginTop: space.sm }}>
-          <Constellation domains={domains} total={corpus.stats.total} />
+          <Galaxy version={corpus.stats.total + ":" + (corpus.stats.updatedAt ?? 0)} onInteractionChange={onInteract} />
         </View>
       ) : (
         <View style={[styles.list, { paddingVertical: space.sm, marginTop: space.sm }]} accessible accessibilityLabel={"领域分布：" + domains.map((d) => domainLabel(d.domain) + " " + d.count + " 篇").join("，")}>

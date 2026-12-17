@@ -2,7 +2,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet, Text, View } from "react-native";
-import { CORPUS_DOC_COUNT, DIFFERENTIATION_NOTE } from "../../constants.ts";
+import { CORPUS_DOC_COUNT } from "../../constants.ts";
 import { FadeIn, PressableScale } from "../components.tsx";
 import { colors, radius, shadow, space, type } from "../theme.ts";
 
@@ -93,16 +93,6 @@ export default function Welcome({ memoryCount, memoryLoaded, onAsk, onOpenLibrar
         </View>
       </FadeIn>
 
-      <FadeIn delay={200}>
-        <View style={styles.note} accessible accessibilityLabel={"关于定位。" + DIFFERENTIATION_NOTE}>
-          <Ionicons name="compass-outline" size={16} color={colors.ink2} style={{ marginTop: 1 }} />
-          <View style={{ flex: 1 }}>
-            <Text style={styles.noteTitle}>这里是「文献记忆」，不是云端证据评估</Text>
-            <Text style={styles.noteText}>{DIFFERENTIATION_NOTE}</Text>
-          </View>
-        </View>
-        <Text style={styles.footer}>无网络请求 · 无遥测 · 仅供研究辅助，不构成医疗建议</Text>
-      </FadeIn>
     </View>
   );
 }
@@ -130,8 +120,4 @@ const styles = StyleSheet.create({
   suggDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.lineStrong },
   suggText: { flex: 1, fontSize: 15, color: colors.ink, fontWeight: "500" },
 
-  note: { flexDirection: "row", gap: 10, marginTop: space.xxl, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.sunken },
-  noteTitle: { fontSize: 13.5, fontWeight: "700", color: colors.ink, marginBottom: 4 },
-  noteText: { fontSize: 12.5, lineHeight: 19, color: colors.ink2 },
-  footer: { ...type.caption, textAlign: "center", marginTop: space.lg },
 });
