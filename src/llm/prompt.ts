@@ -3,13 +3,15 @@ import { isChinese } from "../core/answer.ts";
 import type { LocalCitation } from "../logic/qa.ts";
 
 export interface LlmMessage {
-  role: "system" | "user";
+  role: "system" | "user" | "assistant";
   content: string;
 }
 
 export interface PromptOptions {
   maxDocs?: number;
   maxCharsPerDoc?: number;
+  /** Recent turns for multi-turn follow-ups (oldest first). */
+  history?: { query: string; answer: string }[];
 }
 
 export function isGgufFile(name: string): boolean {
@@ -33,8 +35,14 @@ export function buildLlmMessages(query: string, citations: LocalCitation[], opts
   const user = zh
     ? "问题：" + query + "\n\n资料：\n" + (docs || "（无）")
     : "Question: " + query + "\n\nSources:\n" + (docs || "(none)");
-  return [
-    { role: "system", content: system },
-    { role: "user", content: user },
-  ];
+  const out: LlmMessage[] = [{ role: "system", content: system }];
+  for (const h of (opts.history ?? []).slice(-3)) {
+    const q = String(h.query ?? "").trim();
+    const a = String(h.answer ?? "").trim().slice(0, 400);
+    if (!q || !a) continue;
+    out.push({ role: "user", content: q });
+    out.push({ role: "assistant", content: a });
+  }
+  out.push({ role: "user", content: user });
+  return out;
 }

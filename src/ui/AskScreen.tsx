@@ -25,9 +25,12 @@ import { llmProvider } from "../llm/provider";
 import { friendlyLlmError, stripThinking } from "../llm/output.ts";
 import { buildLlmMessages } from "../llm/prompt.ts";
 import { answerQuery, buildMemoryIndex, type QAScope } from "../logic/qa.ts";
+import { recentExcerpts, threadTitle, augmentQuery, newThreadId, type StoredTurn, type ThreadRecord, type HistoryExcerpt } from "../logic/threads.ts";
+import { loadThreads, saveThreads } from "../storage/threadStore.ts";
+import HistorySheet from "./parts/HistorySheet.tsx";
 import { IconButton, PressableScale, Segmented } from "./components.tsx";
 import { scopeSummary, SCOPE_LABELS } from "./format.ts";
-import { useLocalLlm, useMemoryLibrary } from "./hooks.ts";
+import { useCorpusUpdate, useLocalLlm, useMemoryLibrary } from "./hooks.ts";
 import LibrarySheet, { type LibraryTab } from "./parts/LibrarySheet.tsx";
 import ModelSheet from "./parts/ModelSheet.tsx";
 import Turn, { type TurnData } from "./parts/Turn.tsx";
@@ -67,11 +70,21 @@ export default function AskScreen() {
   const insets = useSafeAreaInsets();
   const library = useMemoryLibrary();
   const llm = useLocalLlm();
+  const corpus = useCorpusUpdate();
   const { docs, loaded } = library;
 
   const [scope, setScope] = useState<QAScope>("all");
   const [query, setQuery] = useState("");
   const [turns, setTurns] = useState<TurnData[]>([]);
+  const [threads, setThreads] = useState<ThreadRecord[]>([]);
+  const [threadsLoaded, setThreadsLoaded] = useState(false);
+  const [currentThreadId, setCurrentThreadId] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const threadsRef = useRef<ThreadRecord[]>([]);
+  const currentThreadIdRef = useRef<string | null>(null);
+  const turnsRef = useRef<TurnData[]>([]);
+  const threadSaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  turnsRef.current = turns;
   const [genId, setGenId] = useState<number | null>(null);
   const [stopping, setStopping] = useState(false);
   const [sheet, setSheet] = useState<"library" | "model" | null>(null);
@@ -101,12 +114,52 @@ export default function AskScreen() {
     if (generatingRef.current) void llmProvider.stop();
   }, []);
 
+  // Restore persisted conversations (most recent opens by default).
+  useEffect(() => {
+    let alive = true;
+    loadThreads().then((list) => {
+      if (!alive) return;
+      threadsRef.current = list;
+      setThreads(list);
+      const first = list[0];
+      if (first) {
+        currentThreadIdRef.current = first.id;
+        setCurrentThreadId(first.id);
+        const restored: TurnData[] = first.turns.map((t) => ({ id: t.id, query: t.query, scope: t.scope, result: t.result, llm: t.llm, llmNote: null, llmError: null, stopped: t.stopped }));
+        runIdRef.current = Math.max(runIdRef.current, ...restored.map((t) => t.id));
+        setTurns(restored);
+      }
+      setThreadsLoaded(true);
+    });
+    return () => { alive = false; };
+  }, []);
+
+  // Debounced save of the active conversation (title = first question).
+  useEffect(() => {
+    if (!threadsLoaded || turns.length === 0) return;
+    if (threadSaveTimer.current) clearTimeout(threadSaveTimer.current);
+    threadSaveTimer.current = setTimeout(() => {
+      const now = Date.now();
+      const id = currentThreadIdRef.current ?? newThreadId(now);
+      if (currentThreadIdRef.current !== id) { currentThreadIdRef.current = id; setCurrentThreadId(id); }
+      const stored: StoredTurn[] = turnsRef.current.map((t) => ({ id: t.id, query: t.query, scope: t.scope, result: t.result, llm: t.llm, stopped: t.stopped }));
+      const prev = threadsRef.current.find((x) => x.id === id);
+      const rec: ThreadRecord = { id, title: threadTitle(stored), createdAt: prev?.createdAt ?? now, updatedAt: now, turns: stored.slice(-20) };
+      const next = [rec, ...threadsRef.current.filter((x) => x.id !== id)].slice(0, 30);
+      threadsRef.current = next;
+      setThreads(next);
+      void saveThreads(next).catch(() => {});
+    }, 500);
+    return () => { if (threadSaveTimer.current) clearTimeout(threadSaveTimer.current); };
+  }, [turns, threadsLoaded]);
+
   const patch = (id: number, p: Partial<TurnData>) => setTurns((ts) => ts.map((t) => (t.id === id ? { ...t, ...p } : t)));
 
-  const complete = async (id: number, q: string, sc: QAScope) => {
+  const complete = async (id: number, q: string, sc: QAScope, history: HistoryExcerpt[] = []) => {
     try {
+      const retrievalQuery = augmentQuery(q, history);
       const corpusIndex = sc === "memory" ? null : getCorpusIndex();
-      const r = answerQuery({ query: q, scope: sc, memoryDocs: docsRef.current, corpusIndex, memoryIndex: memoryIndexRef.current });
+      const r = answerQuery({ query: retrievalQuery, scope: sc, memoryDocs: docsRef.current, corpusIndex, memoryIndex: memoryIndexRef.current });
       if (runIdRef.current !== id) return; // thread was cleared meanwhile
       const useLlm = llm.isActive() && r.citations.length > 0;
       patch(id, { result: r, llm: useLlm ? "" : null });
@@ -117,7 +170,7 @@ export default function AskScreen() {
       setGenId(id);
       let streamed = "";
       try {
-        const text = await llmProvider.generate(buildLlmMessages(q, r.citations), (tok) => {
+        const text = await llmProvider.generate(buildLlmMessages(q, r.citations, { history }), (tok) => {
           if (runIdRef.current !== id) return;
           streamed += tok;
           patch(id, { llm: stripThinking(streamed) });
@@ -151,9 +204,10 @@ export default function AskScreen() {
     Keyboard.dismiss();
     const id = ++runIdRef.current;
     pendingScrollRef.current = id;
+    const history = recentExcerpts(turnsRef.current.map((t) => ({ id: t.id, query: t.query, scope: t.scope, result: t.result, llm: t.llm, stopped: t.stopped })));
     setTurns((ts) => [...ts.slice(-(MAX_TURNS - 1)), { id, query: q, scope: sc, result: null, llm: null, llmNote: null, llmError: null, stopped: false }]);
     // Let the question + skeleton paint before the (first-time) corpus index build.
-    setTimeout(() => { void complete(id, q, sc); }, 30);
+    setTimeout(() => { void complete(id, q, sc, history); }, 30);
   };
 
   const stop = () => {
@@ -168,6 +222,34 @@ export default function AskScreen() {
     runIdRef.current += 1; // drop tokens from any in-flight run
     setTurns([]);
     setScrolled(false);
+    currentThreadIdRef.current = null;
+    setCurrentThreadId(null);
+  };
+
+  const openThread = (id: string) => {
+    const rec = threadsRef.current.find((x) => x.id === id);
+    if (!rec) return;
+    if (generatingRef.current) stop();
+    runIdRef.current += 1;
+    currentThreadIdRef.current = id;
+    setCurrentThreadId(id);
+    const restored: TurnData[] = rec.turns.map((t) => ({ id: t.id, query: t.query, scope: t.scope, result: t.result, llm: t.llm, llmNote: null, llmError: null, stopped: t.stopped }));
+    runIdRef.current = Math.max(runIdRef.current, ...restored.map((t) => t.id));
+    setTurns(restored);
+    setHistoryOpen(false);
+    setScrolled(false);
+  };
+
+  const deleteThread = (id: string) => {
+    const next = threadsRef.current.filter((x) => x.id !== id);
+    threadsRef.current = next;
+    setThreads(next);
+    void saveThreads(next).catch(() => {});
+    if (currentThreadIdRef.current === id) {
+      currentThreadIdRef.current = null;
+      setCurrentThreadId(null);
+      setTurns([]);
+    }
   };
 
   const openLibrary = useCallback((tab: LibraryTab) => {
@@ -206,7 +288,8 @@ export default function AskScreen() {
             <Text style={styles.brand} accessibilityRole="header">bio<Text style={{ color: colors.moss }}>Triage</Text></Text>
             <Text style={styles.brandSub} numberOfLines={1}>文献记忆 · 端侧离线</Text>
           </View>
-          {turns.length > 0 ? <IconButton icon="create-outline" label="新对话（清空当前问答）" onPress={clearThread} /> : null}
+          <IconButton icon="time-outline" label="历史对话" onPress={() => setHistoryOpen(true)} badge={threads.length > 0 ? String(threads.length) : null} />
+          {turns.length > 0 ? <IconButton icon="create-outline" label="新对话" onPress={clearThread} /> : null}
           <IconButton
             icon="albums-outline"
             label={"资料库：我的记忆 " + docs.length + " 条，站点语料 " + CORPUS_DOC_COUNT + " 篇"}
@@ -320,7 +403,8 @@ export default function AskScreen() {
         </View>
       </View>
 
-      <LibrarySheet visible={sheet === "library"} tab={libTab} onTab={setLibTab} onClose={closeSheet} library={library} onAskIn={askIn} />
+      <HistorySheet visible={historyOpen} onClose={() => setHistoryOpen(false)} threads={threads} currentId={currentThreadId} onOpen={openThread} onDelete={deleteThread} onNew={() => { clearThread(); setHistoryOpen(false); }} />
+      <LibrarySheet visible={sheet === "library"} tab={libTab} onTab={setLibTab} onClose={closeSheet} library={library} corpus={corpus} onAskIn={askIn} />
       <ModelSheet visible={sheet === "model"} onClose={closeSheet} llm={llm} generating={generating} />
     </View>
   );

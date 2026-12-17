@@ -8,7 +8,7 @@ import { corpusDomainCounts } from "../../data/corpus.ts";
 import { formatImportedAt } from "../../logic/importParser.ts";
 import { animateLayout, FadeIn, Notice, PressableScale, Segmented, Sheet, type IconName } from "../components.tsx";
 import { domainLabel } from "../format.ts";
-import type { MemoryLibrary } from "../hooks.ts";
+import type { CorpusUpdate, MemoryLibrary } from "../hooks.ts";
 import { colors, radius, shadow, space, type } from "../theme.ts";
 
 export type LibraryTab = "memory" | "corpus";
@@ -19,6 +19,7 @@ interface Props {
   onTab: (t: LibraryTab) => void;
   onClose: () => void;
   library: MemoryLibrary;
+  corpus: CorpusUpdate;
   onAskIn: (scope: "memory" | "corpus") => void;
 }
 
@@ -29,19 +30,19 @@ function docIcon(d: MemoryDoc): IconName {
   return "document-text";
 }
 
-export default function LibrarySheet({ visible, tab, onTab, onClose, library, onAskIn }: Props) {
+export default function LibrarySheet({ visible, tab, onTab, onClose, library, corpus, onAskIn }: Props) {
   return (
     <Sheet visible={visible} onClose={onClose} title="资料库" subtitle="全部在本机 · 离线可检索" icon="albums-outline">
       <Segmented
         items={[
           { key: "memory", label: "我的记忆", count: library.loaded ? String(library.docs.length) : undefined },
-          { key: "corpus", label: "站点语料", count: String(CORPUS_DOC_COUNT) },
+          { key: "corpus", label: "站点语料", count: String(corpus.stats.total) },
         ]}
         value={tab}
         onChange={onTab}
       />
       <FadeIn key={tab} offset={6} style={{ marginTop: space.lg }}>
-        {tab === "memory" ? <MemoryPane library={library} onAsk={() => onAskIn("memory")} /> : <CorpusPane onAsk={() => onAskIn("corpus")} />}
+        {tab === "memory" ? <MemoryPane library={library} onAsk={() => onAskIn("memory")} /> : <CorpusPane onAsk={() => onAskIn("corpus")} corpus={corpus} />}
       </FadeIn>
     </Sheet>
   );
@@ -163,13 +164,13 @@ function MemoryPane({ library, onAsk }: { library: MemoryLibrary; onAsk: () => v
   );
 }
 
-function CorpusPane({ onAsk }: { onAsk: () => void }) {
-  const domains = useMemo(() => corpusDomainCounts(), []);
+function CorpusPane({ onAsk, corpus }: { onAsk: () => void; corpus: CorpusUpdate }) {
+  const domains = useMemo(() => corpusDomainCounts(), [corpus.stats]);
   const max = Math.max(1, ...domains.map((d) => d.count));
   return (
     <View>
       <View style={styles.corpusHero}>
-        <Text style={styles.corpusNum}>{CORPUS_DOC_COUNT}</Text>
+        <Text style={styles.corpusNum}>{corpus.stats.total}</Text>
         <View style={{ flex: 1 }}>
           <Text style={type.heading}>bioTriage 论文摘要</Text>
           <Text style={type.caption}>随 App 内置 · {domains.length} 个领域 · 离线检索</Text>
@@ -186,6 +187,17 @@ function CorpusPane({ onAsk }: { onAsk: () => void }) {
             <Text style={styles.barNum}>{d.count}</Text>
           </View>
         ))}
+      </View>
+
+      <View style={styles.updateBox}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.updateTitle}>{corpus.stats.updated && corpus.stats.updatedAt ? "已联网更新至 " + formatImportedAt(corpus.stats.updatedAt) : "内置语料快照（" + corpus.stats.bundled + " 篇）"}</Text>
+          <Text style={type.caption}>{corpus.message || "联网从 bioTriage 仓库拉取最新语料（jsDelivr / GitHub 镜像）"}</Text>
+        </View>
+        <PressableScale onPress={() => void corpus.update()} disabled={corpus.status === "updating"} style={styles.updateBtn} accessibilityRole="button" accessibilityLabel="检查并更新语料">
+          {corpus.status === "updating" ? <ActivityIndicator size="small" color={colors.moss} /> : <Ionicons name="cloud-download-outline" size={15} color={colors.moss} />}
+          <Text style={styles.updateBtnText}>{corpus.status === "updating" ? "更新中" : "更新"}</Text>
+        </PressableScale>
       </View>
 
       <PressableScale onPress={onAsk} style={styles.cta} accessibilityRole="button" accessibilityLabel="在站点语料中提问">
@@ -239,6 +251,10 @@ const styles = StyleSheet.create({
   barLabel: { width: 112, fontSize: 12.5, color: colors.ink2 },
   barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.indigoTint, overflow: "hidden" },
   barFill: { height: 8, borderRadius: 4, backgroundColor: colors.indigo },
+  updateBox: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.sunken },
+  updateTitle: { fontSize: 12.5, fontWeight: "700", color: colors.ink, marginBottom: 2 },
+  updateBtn: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.mossSoft },
+  updateBtnText: { fontSize: 12.5, fontWeight: "700", color: colors.moss },
   barNum: { width: 26, textAlign: "right", fontSize: 12, fontWeight: "700", color: colors.ink },
   cta: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: space.lg, paddingVertical: 14, borderRadius: radius.pill, backgroundColor: colors.ink, ...shadow(2) },
   ctaText: { fontSize: 15, fontWeight: "700", color: colors.white },

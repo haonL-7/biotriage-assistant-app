@@ -30,7 +30,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/logic.test.ts tests/llm.test.ts tests/polish.test.ts tests/format.test.ts",
+    "test": "node --test tests/logic.test.ts tests/llm.test.ts tests/polish.test.ts tests/format.test.ts tests/features.test.ts",
     "export:web": "expo export --platform web"
   },
   "private": true

@@ -3,6 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Notice, PressableScale, Sheet, Toggle, type IconName } from "../components.tsx";
 import type { LocalLlm } from "../hooks.ts";
+import { MODEL_PRESETS, formatBytes } from "../../logic/models.ts";
 import { colors, radius, space, type } from "../theme.ts";
 
 interface Props {
@@ -93,6 +94,49 @@ export default function ModelSheet({ visible, onClose, llm, generating }: Props)
             ) : null}
           </View>
 
+          <View style={styles.group}>
+            <Text style={[type.overline, { padding: space.lg, paddingBottom: space.sm }]}>下载推荐模型（App 内下载）</Text>
+            {MODEL_PRESETS.map((p, i) => {
+              const dl = llm.downloadingId === p.id;
+              const anyDl = llm.downloadingId !== null;
+              const disabled = anyDl || locked;
+              return (
+                <PressableScale key={p.id} onPress={() => void llm.downloadModel(p)} disabled={disabled} scaleTo={0.99} style={[styles.row, i > 0 && styles.divider, disabled && !dl && { opacity: 0.45 }]} pressedStyle={{ backgroundColor: colors.sunken }} accessibilityRole="button" accessibilityLabel={"下载 " + p.name + " " + p.quant}>
+                  <Ionicons name="cloud-download-outline" size={18} color={colors.moss} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.rowTitle}>{p.name} · {p.quant}（{p.sizeMB} MB）</Text>
+                    <Text style={type.caption}>{p.note}</Text>
+                  </View>
+                  {dl ? <ActivityIndicator size="small" color={colors.moss} /> : <Text style={styles.dlAction}>{anyDl ? "…" : "下载"}</Text>}
+                </PressableScale>
+              );
+            })}
+          </View>
+          {llm.downloadMsg ? <Notice tone="error" text={llm.downloadMsg} style={{ marginTop: space.md }} /> : null}
+          {llm.installedModels.length > 0 ? (
+            <View style={styles.group}>
+              <Text style={[type.overline, { padding: space.lg, paddingBottom: space.sm }]}>已下载的模型（{llm.installedModels.length}）</Text>
+              {llm.installedModels.map((m, i) => {
+                const active = settings.modelPath === m.path;
+                return (
+                  <View key={m.path} style={[styles.row, i > 0 && styles.divider]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.rowTitle} numberOfLines={1}>{m.name}</Text>
+                      <Text style={type.caption}>{formatBytes(m.sizeBytes)}{active ? " · 当前模型" : ""}</Text>
+                    </View>
+                    {!active || status !== "ready" ? (
+                      <Pressable onPress={() => void llm.selectInstalled(m)} hitSlop={8} style={styles.useBtn} accessibilityRole="button" accessibilityLabel={"使用 " + m.name}>
+                        <Text style={styles.useBtnText}>使用</Text>
+                      </Pressable>
+                    ) : null}
+                    <Pressable onPress={() => void llm.deleteInstalledModel(m)} hitSlop={8} accessibilityRole="button" accessibilityLabel={"删除 " + m.name} style={{ padding: 6 }}>
+                      <Ionicons name="trash-outline" size={16} color={colors.ink3} />
+                    </Pressable>
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
           {error ? <Notice tone="error" text={error} style={{ marginTop: space.md }} /> : null}
         </>
       )}
@@ -113,6 +157,9 @@ export default function ModelSheet({ visible, onClose, llm, generating }: Props)
 
 const styles = StyleSheet.create({
   unsupported: { alignItems: "center", gap: 8, paddingVertical: space.xl, paddingHorizontal: space.lg, borderRadius: radius.lg, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
+  dlAction: { fontSize: 13, fontWeight: "700", color: colors.moss },
+  useBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.mossSoft, marginRight: 4 },
+  useBtnText: { fontSize: 12.5, fontWeight: "700", color: colors.moss },
   stateCard: { flexDirection: "row", alignItems: "center", gap: 14, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
   stateIcon: { width: 48, height: 48, borderRadius: 16, alignItems: "center", justifyContent: "center" },
   stateTitle: { fontSize: 15.5, fontWeight: "800" },
