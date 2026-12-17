@@ -117,7 +117,7 @@ test("qa: corpus citations carry rank, snippet, source/url", () => {
   assert.ok(res.text.startsWith("Found "));
   const zh = answerQuery({ query: "肠道菌群", scope: "corpus", memoryDocs: [], corpusIndex });
   assert.ok(zh.citations.length >= 1);
-  assert.ok(zh.text.startsWith("在你的资料中找到"));
+  assert.ok(zh.text.startsWith("找到 "));
 });
 
 test("bundled corpus: 10 JSON files, 503 docs, matches CORPUS_DOC_COUNT", () => {
@@ -135,4 +135,14 @@ test("vendored core is verbatim (first line header only)", () => {
     assert.ok(vendored[0].includes("core/src is the source of truth"), n + " header");
     assert.equal(vendored.slice(1).join("\n"), source, n + " body");
   }
+});
+test("qa: paper question answers with the paper itself, not the generic '找到 N 条' opener", () => {
+  const doc = corpus[0];
+  const res = answerQuery({ query: "这篇论文讲了什么？《" + doc.title + "》", scope: "corpus", memoryDocs: [], corpusIndex });
+  assert.ok(res.citations.length >= 1);
+  assert.ok(res.text.startsWith("《" + doc.title + "》"), res.text.slice(0, 60));
+  assert.ok(!res.text.startsWith("找到 "));
+  assert.ok(res.text.split("\n\n").slice(1).join(" ").includes(String(doc.abstract ?? "").slice(0, 30)));
+  const generic = answerQuery({ query: "肠道菌群", scope: "corpus", memoryDocs: [], corpusIndex });
+  assert.ok(!/^在你的资料中找到/.test(generic.text));
 });

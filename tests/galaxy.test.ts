@@ -37,7 +37,7 @@ test("galaxyTransform: 10 clusters get 10 distinct arm angles", () => {
 test("buildGalaxy: clusters sorted by count, one point per doc, deterministic", () => {
   const g = buildGalaxy(docs(30));
   assert.equal(g.points.filter((p) => !p.d).length, 30);
-  assert.equal(g.points.filter((p) => p.d).length, 300);
+  assert.equal(g.points.filter((p) => p.d).length, 192);
   assert.deepEqual(g.clusters.map((c) => c.count), [10, 10, 10]);
   for (const c of g.clusters) assert.ok(GALAXY_COLORS.includes(c.color));
   assert.deepEqual(g, buildGalaxy(docs(30)));
@@ -230,4 +230,18 @@ test("relatedDocs: same-domain content similarity; constellationFor returns worl
     assert.ok(Number.isFinite(msg.links[0].x) && Number.isFinite(msg.links[0].y) && Number.isFinite(msg.links[0].z));
   }
   assert.deepEqual(relatedDocs(list, "nope"), []);
+});
+test("IncrementalRagIndex matches core RagIndex scoring", async () => {
+  const { RagIndex } = await import("../src/core/retrieval.ts");
+  const { IncrementalRagIndex } = await import("../src/logic/corpusIndex.ts");
+  const list: CorpusDoc[] = [];
+  for (let i = 0; i < 160; i++) list.push({ id: "d" + i, title: "Gut microbiome obesity " + (i % 7 === 0 ? "insulin" : "study" + i), abstract: "analysis of the microbiome and metabolism " + i, domain: i % 2 ? "nutrition" : "medicine", pool: ["hot", "warm", "archive"][i % 3] } as CorpusDoc);
+  const a = new RagIndex(list);
+  const b = new IncrementalRagIndex(list.length);
+  for (const d of list) b.add(d);
+  for (const q of ["gut microbiome", "obesity insulin", "metabolism"]) {
+    const ra = a.search(q, null, 6), rb = b.search(q, null, 6);
+    assert.deepEqual(rb.map((x) => [x.doc.id, Math.round(x.score * 1e6)]), ra.map((x) => [x.doc.id, Math.round(x.score * 1e6)]));
+    assert.deepEqual(b.searchWithFallback(q, null, 6, 3).map((x) => x.doc.id), a.searchWithFallback(q, null, 6, 3).map((x) => x.doc.id));
+  }
 });

@@ -1,7 +1,7 @@
 // Metro-only module: bundles the 10 site corpus JSONs (503 docs) + the 15 Aella shards (29,998 docs);
 // an in-app updated snapshot overrides the bundled docs.
-import { RagIndex } from "../core/retrieval.ts";
 import type { CorpusDoc } from "../core/types.ts";
+import { IncrementalRagIndex } from "../logic/corpusIndex.ts";
 
 declare const require: (id: string) => unknown;
 
@@ -38,7 +38,6 @@ const AELLA_MODULES: unknown[] = [
   require("../../assets/aella/part-014.json"),
 ];
 
-let cached: RagIndex | null = null;
 let snapshot: CorpusDoc[] | null = null;
 let snapshotAt: number | null = null;
 let bundledCache: CorpusDoc[] | null = null;
@@ -60,11 +59,38 @@ export function getBundledDocs(): CorpusDoc[] {
   return bundledCache;
 }
 
+// ---------- incremental corpus index (chunked so the JS thread never blocks for ~10 s) ----------
+let index: IncrementalRagIndex | null = null;
+let indexFor: CorpusDoc[] | null = null;
+let indexBuild: Promise<IncrementalRagIndex> | null = null;
+
+export function getCorpusIndexProgress(): number { return index ? index.progress : 0; }
+
+/** Start (or join) the chunked index build for the current corpus docs. Resolves when fully built. */
+export function getCorpusIndexAsync(): Promise<IncrementalRagIndex> {
+  const docs = snapshot ?? getBundledDocs();
+  if (index && indexFor === docs && indexBuild) return indexBuild;
+  indexFor = docs;
+  const idx = new IncrementalRagIndex(docs.length);
+  index = idx;
+  let i = 0;
+  indexBuild = new Promise<IncrementalRagIndex>((resolve) => {
+    const step = () => {
+      const t0 = Date.now();
+      while (i < docs.length && Date.now() - t0 < 14) idx.add(docs[i++]);
+      if (i >= docs.length) { resolve(idx); return; }
+      setTimeout(step, 0);
+    };
+    setTimeout(step, 0);
+  });
+  return indexBuild;
+}
+
 /** Apply a fetched/merged corpus snapshot (null = go back to the bundled corpus). */
 export function setCorpusSnapshot(docs: CorpusDoc[] | null, updatedAt: number | null = null): void {
   snapshot = Array.isArray(docs) && docs.length ? docs : null;
   snapshotAt = snapshot ? updatedAt : null;
-  cached = null;
+  index = null; indexFor = null; indexBuild = null;
 }
 
 export function getCorpusDocs(): CorpusDoc[] {
@@ -78,16 +104,11 @@ export function getCorpusStats(): { total: number; bundled: number; updated: boo
 
 /** Per-domain document counts (cheap: reads the bundled JSON / snapshot, does not build the index). */
 export function corpusDomainCounts(): { domain: string; count: number }[] {
-  const docs = getCorpusDocs();
+  const docs = snapshot ?? getBundledDocs();
   const counts = new Map<string, number>();
   for (const d of docs) {
     const domain = String(d.domain ?? "other");
     counts.set(domain, (counts.get(domain) ?? 0) + 1);
   }
   return Array.from(counts, ([domain, count]) => ({ domain, count })).sort((a, b) => b.count - a.count);
-}
-
-export function getCorpusIndex(): RagIndex {
-  if (!cached) cached = new RagIndex(snapshot ?? getBundledDocs());
-  return cached;
 }

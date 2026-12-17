@@ -1,7 +1,6 @@
 // Pure Q&A orchestration: memory docs + bundled corpus index → extractive answer with citations.
 import { buildExtractiveAnswer, type Citation } from "../core/answer.ts";
 import { MemoryIndex, type MemoryDoc } from "../core/memory.ts";
-import type { RagIndex } from "../core/retrieval.ts";
 import type { CorpusDoc, ScoredDoc } from "../core/types.ts";
 
 export type QAScope = "memory" | "corpus" | "all";
@@ -21,11 +20,16 @@ export interface QAResult {
   notice: string | null;
 }
 
+export interface CorpusSearcher {
+  readonly docs: CorpusDoc[];
+  searchWithFallback(query: string, domains?: string[] | null, topK?: number, minHits?: number): ScoredDoc[];
+}
+
 export interface QAInput {
   query: string;
   scope: QAScope;
   memoryDocs: MemoryDoc[];
-  corpusIndex: RagIndex | null;
+  corpusIndex: CorpusSearcher | null;
   /** Prebuilt index over `memoryDocs` (reuse across queries); built on the fly when omitted. */
   memoryIndex?: MemoryIndex | null;
 }
@@ -119,8 +123,21 @@ export function answerQuery(input: QAInput): QAResult {
   const chosen = mergeHits(memHits, corpusHits, MAX_CITATIONS);
   const answer = buildExtractiveAnswer(query, chosen, { maxCitations: MAX_CITATIONS, snippetChars: SNIPPET_CHARS });
   const citations = answer.citations.map((c, i) => enrich(c, chosen[i]));
+  let text = citations.length === 0 ? NO_RESULT_TEXT : answer.text;
+  if (citations.length) {
+    // Paper-specific question (from the star map card): answer with that paper, no generic “found N items” line.
+    const paper = /《([^》]{4,})》/.exec(query);
+    if (paper) {
+      const want = paper[1].trim();
+      const hit = chosen.find((h) => String(h.doc.title ?? "").trim() === want) ?? chosen[0];
+      const body = String(hit.doc.abstract ?? hit.doc.summary ?? "").trim();
+      if (body) text = "《" + String(hit.doc.title ?? want) + "》\n\n" + body;
+    } else {
+      text = text.replace(/^在你的资料中找到 (\d+) 条相关内容：/, "找到 $1 条相关内容：");
+    }
+  }
   return {
-    text: citations.length === 0 ? NO_RESULT_TEXT : answer.text,
+    text,
     citations,
     confident: citations.length > 0 ? answer.confident : false,
     notice: notices.length ? notices.join(" ") : null,

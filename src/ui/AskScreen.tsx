@@ -20,7 +20,7 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getCorpusIndex } from "../data/corpus.ts";
+import { getCorpusIndexAsync } from "../data/corpus.ts";
 import { corpusDomainCounts } from "../data/corpus.ts";
 import { llmProvider } from "../llm/provider";
 import { friendlyLlmError, stripThinking } from "../llm/output.ts";
@@ -144,6 +144,9 @@ export default function AskScreen() {
     if (generatingRef.current) void llmProvider.stop();
   }, []);
 
+  // Warm the chunked corpus index in the background right after start (never a 10 s blocking build on the first question).
+  useEffect(() => { void getCorpusIndexAsync(); }, [corpus.stats.total]);
+
   // Android back: return to the 问答 tab first.
   useEffect(() => {
     if (Platform.OS !== "android") return;
@@ -196,7 +199,7 @@ export default function AskScreen() {
   const complete = async (id: number, q: string, sc: QAScope, history: HistoryExcerpt[] = []) => {
     try {
       const retrievalQuery = augmentQuery(q, history);
-      const corpusIndex = sc === "memory" ? null : getCorpusIndex();
+      const corpusIndex = sc === "memory" ? null : await getCorpusIndexAsync();
       const r = answerQuery({ query: retrievalQuery, scope: sc, memoryDocs: docsRef.current, corpusIndex, memoryIndex: memoryIndexRef.current });
       if (runIdRef.current !== id) return;
       const useLlm = llm.isActive() && r.citations.length > 0;

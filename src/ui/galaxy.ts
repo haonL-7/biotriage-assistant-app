@@ -85,8 +85,8 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-const MAX_PAPERS = 6000;
-const DECO_PER_GALAXY = 100;
+const MAX_PAPERS = 3400;
+const DECO_PER_GALAXY = 64;
 
 function computeCluster(domain: string, count: number, i: number, n: number, maxCount: number): GalaxyCluster {
   const rnd = mulberry32(hashStr(domain));
@@ -316,7 +316,7 @@ export function paperMeta(domainText: string, year?: number | null): string {
 /** Question sent to 问答 when the user taps「就此提问」 — the title keeps retrieval anchored on the paper. */
 export function paperQuestion(title: string): string {
   const t = title.trim().replace(/\s+/g, " ");
-  return t ? "这篇论文讲了什么、有哪些主要发现？《" + t + "》" : "";
+  return t ? "这篇论文讲了什么？《" + t + "》" : "";
 }
 
 export function abstractOf(docs: CorpusDoc[], id: string): string {
