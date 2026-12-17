@@ -1,4 +1,4 @@
-// Empty-thread state: editorial intro, library at a glance, suggested questions, positioning note.
+// Empty-thread state: biotriage starfield hero, library at a glance, suggested questions, positioning note.
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet, Text, View } from "react-native";
@@ -7,6 +7,11 @@ import { FadeIn, PressableScale } from "../components.tsx";
 import { colors, radius, shadow, space, type } from "../theme.ts";
 
 const SUGGESTIONS = ["单细胞去卷积有哪些方法？", "肠道菌群与 IBD 的关联证据", "CRISPR 脱靶效应如何评估", "蛋白质结构预测的最新进展"];
+const STARS: { top: number; left: number; s: number; o: number }[] = [
+  { top: 22, left: 28, s: 2, o: 0.7 }, { top: 46, left: 132, s: 1.5, o: 0.5 }, { top: 64, left: 86, s: 2, o: 0.6 },
+  { top: 26, left: 232, s: 1.5, o: 0.55 }, { top: 92, left: 318, s: 2, o: 0.7 }, { top: 40, left: 356, s: 1.5, o: 0.5 },
+  { top: 110, left: 168, s: 1.5, o: 0.45 }, { top: 14, left: 300, s: 1.5, o: 0.5 }, { top: 78, left: 246, s: 1, o: 0.5 },
+];
 
 interface Props {
   memoryCount: number;
@@ -19,11 +24,16 @@ export default function Welcome({ memoryCount, memoryLoaded, onAsk, onOpenLibrar
   return (
     <View style={styles.wrap}>
       <FadeIn>
-        <Text style={type.overline}>ON-DEVICE · OFFLINE · CITED</Text>
-        <Text style={styles.hero} accessibilityRole="header">
-          问问你的{"\n"}<Text style={{ color: colors.moss }}>文献记忆</Text>
-        </Text>
-        <Text style={styles.lede}>在手机本地检索你导入的笔记和内置的 bioTriage 论文摘要。每个回答都附上原文出处，不联网、不上传。</Text>
+        <LinearGradient colors={["#050e19", "#0b2037", "#112f50", "#1a4971"]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.heroBand}>
+          {STARS.map((st, i) => (
+            <View key={i} pointerEvents="none" style={{ position: "absolute", top: st.top, left: st.left, width: st.s, height: st.s, borderRadius: st.s, backgroundColor: "#FFFFFF", opacity: st.o }} />
+          ))}
+          <Text style={styles.eyebrow}>ON-DEVICE · OFFLINE · CITED</Text>
+          <Text style={styles.heroTitle} accessibilityRole="header">
+            问问你的{"\n"}<Text style={{ color: "#C9A24A" }}>文献记忆</Text>
+          </Text>
+          <Text style={styles.heroLede}>在手机本地检索你导入的笔记和内置的 bioTriage 论文摘要。每个回答都附上原文出处，不联网、不上传。</Text>
+        </LinearGradient>
       </FadeIn>
 
       <FadeIn delay={70} style={styles.tiles}>
@@ -36,7 +46,7 @@ export default function Welcome({ memoryCount, memoryLoaded, onAsk, onOpenLibrar
         >
           <LinearGradient colors={[colors.mossDeep, colors.moss]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tile}>
             <View style={styles.tileTop}>
-              <Ionicons name="leaf" size={16} color={colors.lime} />
+              <Ionicons name="journal-outline" size={16} color={colors.lime} />
               <Ionicons name="add-circle" size={20} color="rgba(255,255,255,0.7)" />
             </View>
             <Text style={styles.tileNum}>{memoryLoaded ? memoryCount : "–"}</Text>
@@ -54,7 +64,7 @@ export default function Welcome({ memoryCount, memoryLoaded, onAsk, onOpenLibrar
           <View style={[styles.tile, styles.tileLight]}>
             <View style={styles.tileTop}>
               <Ionicons name="library" size={16} color={colors.indigo} />
-              <Ionicons name="chevron-forward-circle" size={20} color={colors.indigoSoft} />
+              <Ionicons name="chevron-forward-circle" size={20} color={colors.indigo} />
             </View>
             <Text style={[styles.tileNum, { color: colors.ink }]}>{CORPUS_DOC_COUNT}</Text>
             <Text style={[styles.tileLabel, { color: colors.ink }]}>站点语料</Text>
@@ -72,7 +82,7 @@ export default function Welcome({ memoryCount, memoryLoaded, onAsk, onOpenLibrar
               onPress={() => onAsk(s)}
               scaleTo={0.985}
               style={[styles.sugg, i > 0 && styles.suggDivider]}
-              pressedStyle={{ backgroundColor: colors.bg }}
+              pressedStyle={{ backgroundColor: colors.sunken }}
               accessibilityRole="button"
               accessibilityLabel={"提问：" + s}
             >
@@ -98,15 +108,17 @@ export default function Welcome({ memoryCount, memoryLoaded, onAsk, onOpenLibrar
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingTop: space.xl },
-  hero: { ...type.hero, marginTop: space.md },
-  lede: { ...type.callout, marginTop: space.md, maxWidth: 520 },
+  wrap: { paddingTop: space.md },
+  heroBand: { marginHorizontal: -space.xl, borderRadius: radius.xl, paddingHorizontal: space.xl, paddingTop: space.xxl, paddingBottom: space.xxl, overflow: "hidden" },
+  eyebrow: { fontSize: 10.5, lineHeight: 14, fontWeight: "700", letterSpacing: 1.6, color: "rgba(255,255,255,0.62)" },
+  heroTitle: { fontSize: 34, lineHeight: 42, fontWeight: "600", letterSpacing: -0.2, color: "#FFFFFF", marginTop: space.md, fontFamily: type.serif.fontFamily },
+  heroLede: { fontSize: 14, lineHeight: 22, color: "rgba(255,255,255,0.78)", marginTop: space.md, maxWidth: 520 },
 
   tiles: { flexDirection: "row", gap: space.md, marginTop: space.xxl },
   tileWrap: { flex: 1 },
   tileShadow: { borderRadius: radius.lg, ...shadow(2) },
   tile: { borderRadius: radius.lg, padding: space.lg, minHeight: 148, overflow: "hidden" },
-  tileLight: { backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
+  tileLight: { backgroundColor: colors.indigoSoft, borderWidth: 1, borderColor: "#E7DCC0" },
   tileTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: space.lg },
   tileNum: { fontSize: 34, lineHeight: 38, fontWeight: "800", letterSpacing: -1, color: colors.white },
   tileLabel: { fontSize: 15, fontWeight: "800", color: colors.white, marginTop: 4 },

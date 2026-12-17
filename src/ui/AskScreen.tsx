@@ -5,6 +5,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
+  Image,
   Keyboard,
   LayoutAnimation,
   Platform,
@@ -31,7 +32,7 @@ import LibrarySheet, { type LibraryTab } from "./parts/LibrarySheet.tsx";
 import ModelSheet from "./parts/ModelSheet.tsx";
 import Turn, { type TurnData } from "./parts/Turn.tsx";
 import Welcome from "./parts/Welcome.tsx";
-import { colors, MAX_WIDTH, radius, shadow, space } from "./theme.ts";
+import { colors, MAX_WIDTH, radius, shadow, space, type } from "./theme.ts";
 
 const MAX_TURNS = 20;
 const SCOPES: QAScope[] = ["all", "memory", "corpus"];
@@ -200,12 +201,10 @@ export default function AskScreen() {
       <View style={[styles.column, { paddingLeft: insets.left, paddingRight: insets.right }]}>
         {/* ---------- top bar ---------- */}
         <View style={[styles.top, { paddingTop: insets.top + 6 }, scrolled && styles.topScrolled]}>
-          <LinearGradient colors={[colors.mossDeep, colors.moss]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.logo}>
-            <Ionicons name="leaf" size={16} color={colors.lime} />
-          </LinearGradient>
+          <Image source={require("../../assets/logo-mark.png")} style={styles.logo} resizeMode="contain" accessibilityIgnoresInvertColors />
           <View style={{ flex: 1 }}>
-            <Text style={styles.brand} accessibilityRole="header">文献记忆</Text>
-            <Text style={styles.brandSub} numberOfLines={1}>{APP_NAME} · 离线</Text>
+            <Text style={styles.brand} accessibilityRole="header">bio<Text style={{ color: colors.moss }}>Triage</Text></Text>
+            <Text style={styles.brandSub} numberOfLines={1}>文献记忆 · 端侧离线</Text>
           </View>
           {turns.length > 0 ? <IconButton icon="create-outline" label="新对话（清空当前问答）" onPress={clearThread} /> : null}
           <IconButton
@@ -335,8 +334,8 @@ const styles = StyleSheet.create({
 
   top: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: space.lg, paddingBottom: 10, backgroundColor: colors.bg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: "transparent", zIndex: 2 },
   topScrolled: { borderBottomColor: colors.lineStrong },
-  logo: { width: 34, height: 34, borderRadius: 11, alignItems: "center", justifyContent: "center", marginRight: 8 },
-  brand: { fontSize: 17, lineHeight: 21, fontWeight: "800", color: colors.ink, letterSpacing: -0.2 },
+  logo: { width: 30, height: 30, borderRadius: 8, marginRight: 8 },
+  brand: { fontSize: 18, lineHeight: 22, fontWeight: "600", color: colors.ink, letterSpacing: 0, fontFamily: type.serif.fontFamily },
   brandSub: { fontSize: 11.5, color: colors.ink3, marginTop: 1 },
 
   thread: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.xxl },

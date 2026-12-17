@@ -1,46 +1,49 @@
 import { Platform, type TextStyle, type ViewStyle } from "react-native";
 
 /**
- * "Paper & Ink" — warm paper background, near-black ink, one moss accent.
- * Memory (your notes) = moss green; site corpus = indigo. Colour is only used to carry meaning.
+ * BioTriage design tokens — lifted from the biotriage website: white ground, near-black ink,
+ * one deep accent (#1a4d80), gold secondary (#b08d2f), hairline borders, serif display type.
+ * Semantic colours: memory = primary blue, site corpus = gold.
  */
 export const colors = {
-  bg: "#F6F4EF",
+  bg: "#FFFFFF",
   paper: "#FFFFFF",
-  sunken: "#EDEAE3",
-  sunkenStrong: "#E3DFD6",
-  line: "#E6E2D9",
-  lineStrong: "#D6D1C6",
+  sunken: "#F7F8FA",
+  sunkenStrong: "#EDF0F3",
+  line: "#E3E6EA",
+  lineStrong: "#D6DCE3",
 
-  ink: "#14161A",
-  ink2: "#4B5058",
-  ink3: "#8B9098",
-  placeholder: "#A3A7AE",
+  ink: "#16181C",
+  ink2: "#4A5058",
+  ink3: "#6A727C",
+  placeholder: "#8A9199",
 
-  moss: "#1F6B50",
-  mossDeep: "#0F3B2C",
-  mossSoft: "#E3EFE8",
-  mossTint: "#F1F7F3",
-  lime: "#C8F169",
+  // primary deep blue of biotriage (used for "我的记忆")
+  moss: "#1A4D80",
+  mossDeep: "#123A63",
+  mossSoft: "#E8EEF5",
+  mossTint: "#F2F6FA",
+  lime: "#C9A24A",
 
-  indigo: "#3949AB",
-  indigoSoft: "#E7E9F7",
-  indigoTint: "#F3F4FB",
+  // gold secondary of biotriage (used for "站点语料")
+  indigo: "#B08D2F",
+  indigoSoft: "#F7F3E8",
+  indigoTint: "#FBF8F0",
 
-  amber: "#9A5B00",
-  amberInk: "#5E3B00",
-  amberSoft: "#FBF1DE",
-  amberLine: "#EEDCB5",
+  amber: "#8F7020",
+  amberInk: "#5C4A12",
+  amberSoft: "#F7F3E8",
+  amberLine: "#E7DCC0",
 
-  danger: "#B93A28",
+  danger: "#B42318",
   dangerSoft: "#FBEAE6",
   dangerLine: "#F1CDC5",
 
   success: "#1E7A4C",
   successSoft: "#E4F3EA",
 
-  scrim: "rgba(20,22,26,0.42)",
-  shadow: "#1B1A16",
+  scrim: "rgba(22,24,28,0.42)",
+  shadow: "#0B1B2E",
   white: "#FFFFFF",
 };
 
@@ -48,9 +51,12 @@ export const radius = { xs: 8, sm: 12, md: 16, lg: 22, xl: 28, pill: 999 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, xxxl: 40 };
 
-/** Type scale (system font; weight contrast carries the hierarchy). */
+const serifFamily = Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, 'Times New Roman', serif" });
+
+/** Type scale — serif display for headlines (like the site), system sans for body. */
 export const type = {
-  hero: { fontSize: 34, lineHeight: 42, fontWeight: "800", letterSpacing: -0.4, color: colors.ink } as TextStyle,
+  display: { fontSize: 34, lineHeight: 42, fontWeight: "600", letterSpacing: -0.2, color: colors.ink, fontFamily: serifFamily } as TextStyle,
+  hero: { fontSize: 34, lineHeight: 42, fontWeight: "600", letterSpacing: -0.2, color: colors.ink, fontFamily: serifFamily } as TextStyle,
   title: { fontSize: 20, lineHeight: 26, fontWeight: "800", letterSpacing: -0.2, color: colors.ink } as TextStyle,
   heading: { fontSize: 16, lineHeight: 22, fontWeight: "700", color: colors.ink } as TextStyle,
   body: { fontSize: 15.5, lineHeight: 25, color: colors.ink } as TextStyle,
@@ -58,6 +64,7 @@ export const type = {
   small: { fontSize: 13, lineHeight: 19, color: colors.ink2 } as TextStyle,
   caption: { fontSize: 12, lineHeight: 17, color: colors.ink3 } as TextStyle,
   overline: { fontSize: 11, lineHeight: 14, fontWeight: "700", letterSpacing: 1.4, color: colors.ink3 } as TextStyle,
+  serif: { fontFamily: serifFamily } as TextStyle,
   mono: { fontSize: 12, fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "ui-monospace, Menlo, monospace" }), color: colors.ink2 } as TextStyle,
 };
 
