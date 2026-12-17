@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { formatImportedAt } from "../../logic/importParser.ts";
 import type { ThreadRecord } from "../../logic/threads.ts";
 import { PressableScale, Sheet } from "../components.tsx";
-import { colors, radius, space, type } from "../theme.ts";
+import { colors, radius, space, type, fonts } from "../theme.ts";
 
 interface Props {
   visible: boolean;
@@ -98,7 +98,7 @@ export default function HistorySheet({ visible, onClose, threads, currentId, onO
 
 const styles = StyleSheet.create({
   newBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.moss, borderRadius: radius.pill, paddingVertical: 14 },
-  newText: { color: colors.white, fontSize: 15, fontWeight: "700" },
+  newText: { color: colors.white, fontSize: 15, fontWeight: "700", fontFamily: fonts.bold },
 
   listHead: { marginTop: space.xl, marginBottom: space.sm, paddingHorizontal: 2 },
 
@@ -112,12 +112,12 @@ const styles = StyleSheet.create({
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.lineStrong },
   rowMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 13, paddingLeft: 0 },
   rowIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.mossTint, alignItems: "center", justifyContent: "center" },
-  title: { fontSize: 14.5, lineHeight: 20, fontWeight: "700", color: colors.ink },
+  title: { fontSize: 14.5, lineHeight: 20, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
   meta: { fontSize: 12, color: colors.ink3 },
-  currentTag: { marginLeft: 3, fontSize: 12, fontWeight: "600", color: colors.moss, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: colors.mossSoft, overflow: "hidden" },
+  currentTag: { marginLeft: 3, fontSize: 12, fontWeight: "600", fontFamily: fonts.semi, color: colors.moss, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: colors.mossSoft, overflow: "hidden" },
   confirmBtn: { height: 30, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: colors.dangerSoft, justifyContent: "center" },
-  confirmText: { fontSize: 12, fontWeight: "700", color: colors.danger },
+  confirmText: { fontSize: 12, fontWeight: "700", fontFamily: fonts.bold, color: colors.danger },
   del: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", marginLeft: 4 },
 
   lock: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: space.lg },

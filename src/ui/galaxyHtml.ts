@@ -214,7 +214,7 @@ const SCRIPT = `var DATA = __DATA__;
       var dim=(focus>=0)?0.22:1;
       var fs=12*Math.max(0.9, Math.min(1.1, 0.85+0.15*C.f));
       var name=labels[cl.domain]||cl.domain;
-      ctx.font='600 '+fs+'px Georgia,"Noto Serif CJK SC","Source Han Serif SC","Songti SC",serif';
+      ctx.font='600 '+fs+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC",sans-serif';
       var wName=ctx.measureText(name).width;
       var countTxt=pad(cl.count)+' 篇';
       ctx.font='500 12px Georgia,serif';
@@ -226,7 +226,7 @@ const SCRIPT = `var DATA = __DATA__;
       if(collide) continue;
       labelBoxes.push(box); nowShown[c]=1;
       ctx.globalAlpha=dim; ctx.lineJoin='round'; ctx.lineWidth=2; ctx.strokeStyle='rgba(3,8,15,0.55)';
-      ctx.font='600 '+fs+'px Georgia,"Noto Serif CJK SC","Source Han Serif SC","Songti SC",serif';
+      ctx.font='600 '+fs+'px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"PingFang SC","Noto Sans SC",sans-serif';
       ctx.strokeText(name, lx, ly); ctx.fillStyle='#E6ECF4'; ctx.fillText(name, lx, ly);
       if(focus<0){ ctx.font='500 12px Georgia,serif'; ctx.strokeText(countTxt, lx, ly+13); ctx.fillStyle='rgba(217,190,106,0.85)'; ctx.fillText(countTxt, lx, ly+13); }
       ctx.globalAlpha=1;

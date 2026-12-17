@@ -56,17 +56,20 @@ export const radius = { xs: 8, sm: 10, md: 12, lg: 16, xl: 22, pill: 999 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
 
+/** Inter (SIL OFL) — the DeepSeek Harness UI font, Latin/numerals; CJK falls back to the system font. */
+export const fonts = { regular: "Inter-Regular", medium: "Inter-Medium", semi: "Inter-SemiBold", bold: "Inter-Bold" };
+
 /** App type scale — system sans only (no serif). */
 export const type = {
-  display: { fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: -0.2, color: colors.ink } as TextStyle,
-  hero: { fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: -0.2, color: colors.ink } as TextStyle,
-  title: { fontSize: 20, lineHeight: 26, fontWeight: "700", color: colors.ink } as TextStyle,
-  heading: { fontSize: 17, lineHeight: 22, fontWeight: "700", color: colors.ink } as TextStyle,
-  body: { fontSize: 16, lineHeight: 25, color: colors.ink } as TextStyle,
-  callout: { fontSize: 15, lineHeight: 22, color: colors.ink2 } as TextStyle,
-  small: { fontSize: 14, lineHeight: 20, color: colors.ink2 } as TextStyle,
-  caption: { fontSize: 12, lineHeight: 16, fontWeight: "500", color: colors.ink3 } as TextStyle,
-  overline: { fontSize: 13, lineHeight: 18, fontWeight: "700", color: colors.ink3 } as TextStyle,
+  display: { fontSize: 28, lineHeight: 34, fontWeight: "700", fontFamily: fonts.bold, letterSpacing: -0.2, color: colors.ink } as TextStyle,
+  hero: { fontSize: 28, lineHeight: 34, fontWeight: "700", fontFamily: fonts.bold, letterSpacing: -0.2, color: colors.ink } as TextStyle,
+  title: { fontSize: 20, lineHeight: 26, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink } as TextStyle,
+  heading: { fontSize: 17, lineHeight: 22, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink } as TextStyle,
+  body: { fontSize: 16, lineHeight: 25, fontFamily: fonts.regular, color: colors.ink } as TextStyle,
+  callout: { fontSize: 15, lineHeight: 22, fontFamily: fonts.regular, color: colors.ink2 } as TextStyle,
+  small: { fontSize: 14, lineHeight: 20, fontFamily: fonts.regular, color: colors.ink2 } as TextStyle,
+  caption: { fontSize: 12, lineHeight: 16, fontWeight: "500", fontFamily: fonts.medium, color: colors.ink3 } as TextStyle,
+  overline: { fontSize: 13, lineHeight: 18, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink3 } as TextStyle,
   serif: {} as TextStyle,
   mono: { fontSize: 12, fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "ui-monospace, Menlo, monospace" }), color: colors.ink2 } as TextStyle,
 };

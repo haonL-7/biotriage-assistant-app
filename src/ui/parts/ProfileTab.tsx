@@ -2,7 +2,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
 import { PressableScale, type IconName } from "../components.tsx";
-import { colors, space } from "../theme.ts";
+import { colors, space, fonts } from "../theme.ts";
 
 interface Props {
   memoryCount: number;
@@ -47,7 +47,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12, minHeight: 60 },
   rowDivider: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   rowIcon: { width: 32, height: 32, borderRadius: 8, alignItems: "center", justifyContent: "center" },
-  rowTitle: { fontSize: 16, lineHeight: 21, fontWeight: "600", color: colors.ink },
+  rowTitle: { fontSize: 16, lineHeight: 21, fontWeight: "600", fontFamily: fonts.semi, color: colors.ink },
   rowSub: { fontSize: 13, lineHeight: 18, color: colors.ink3, marginTop: 1 },
   foot: { fontSize: 12, lineHeight: 18, color: colors.ink3, marginTop: space.xxl, paddingHorizontal: 4 },
 });

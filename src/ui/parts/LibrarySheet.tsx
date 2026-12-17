@@ -9,7 +9,7 @@ import { formatImportedAt } from "../../logic/importParser.ts";
 import { animateLayout, FadeIn, Notice, PressableScale, Segmented, Sheet, type IconName } from "../components.tsx";
 import Galaxy from "./Galaxy";
 import type { CorpusUpdate, MemoryLibrary } from "../hooks.ts";
-import { colors, radius, shadow, space, type } from "../theme.ts";
+import { colors, radius, shadow, space, type, fonts } from "../theme.ts";
 
 export type LibraryTab = "memory" | "corpus";
 
@@ -215,14 +215,14 @@ function CorpusPane({ onAsk, corpus, onInteract }: { onAsk: () => void; corpus: 
 const styles = StyleSheet.create({
   drop: { flexDirection: "row", alignItems: "center", gap: 14, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.paper },
   dropIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.moss, alignItems: "center", justifyContent: "center" },
-  dropTitle: { fontSize: 16, fontWeight: "700", color: colors.ink },
+  dropTitle: { fontSize: 16, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink },
   fmtRow: { flexDirection: "row", gap: 6, marginTop: 6 },
   fmt: { ...type.mono, fontSize: 12, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.mossTint, color: colors.moss, overflow: "hidden" },
   dropHint: { ...type.caption, marginTop: space.sm, marginHorizontal: 2 },
 
   listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.xl, marginBottom: space.sm, paddingHorizontal: 2 },
   askLink: { flexDirection: "row", alignItems: "center", gap: 3 },
-  askLinkText: { fontSize: 13, fontWeight: "700", color: colors.moss },
+  askLinkText: { fontSize: 13, fontWeight: "700", fontFamily: fonts.bold, color: colors.moss },
 
   empty: { alignItems: "center", gap: 6, paddingVertical: space.xxl, paddingHorizontal: space.lg, borderRadius: radius.lg, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
   emptyArt: { width: 60, height: 60, borderRadius: 30, backgroundColor: colors.mossTint, alignItems: "center", justifyContent: "center", marginBottom: 6 },
@@ -232,31 +232,31 @@ const styles = StyleSheet.create({
   doc: { paddingHorizontal: 14, paddingVertical: 13 },
   docRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   docIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.mossTint, alignItems: "center", justifyContent: "center" },
-  docTitle: { fontSize: 14.5, lineHeight: 20, fontWeight: "700", color: colors.ink },
+  docTitle: { fontSize: 14.5, lineHeight: 20, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink },
   docMeta: { fontSize: 12, color: colors.ink3, marginTop: 2 },
   docPreview: { fontSize: 12.5, lineHeight: 18, color: colors.ink2, marginTop: 6 },
   trash: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", marginRight: -6, marginTop: -4 },
   confirm: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, marginLeft: 44 },
-  confirmText: { flex: 1, fontSize: 13, color: colors.danger, fontWeight: "600" },
+  confirmText: { flex: 1, fontSize: 13, color: colors.danger, fontWeight: "600", fontFamily: fonts.semi },
   cancel: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
-  cancelText: { fontSize: 13, fontWeight: "600", color: colors.ink2 },
+  cancelText: { fontSize: 13, fontWeight: "600", fontFamily: fonts.semi, color: colors.ink2 },
   del: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.danger },
-  delText: { fontSize: 13, fontWeight: "700", color: colors.white },
+  delText: { fontSize: 13, fontWeight: "700", fontFamily: fonts.bold, color: colors.white },
   lock: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: space.lg },
 
   corpusHero: { flexDirection: "row", alignItems: "center", gap: space.lg, marginBottom: space.lg, paddingHorizontal: 2 },
-  corpusNum: { fontSize: 44, lineHeight: 48, fontWeight: "600", letterSpacing: -1, color: colors.indigo, fontFamily: type.serif.fontFamily },
+  corpusNum: { fontSize: 44, lineHeight: 48, fontWeight: "600", fontFamily: fonts.semi, letterSpacing: -1, color: colors.indigo },
   barRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 7 },
   barLabel: { width: 112, fontSize: 12.5, color: colors.ink2 },
   barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.indigoTint, overflow: "hidden" },
   barFill: { height: 8, borderRadius: 4, backgroundColor: colors.indigo },
   updateBox: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: space.md, paddingVertical: 13, paddingHorizontal: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper },
   updateIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.indigoSoft, alignItems: "center", justifyContent: "center" },
-  updateTitle: { fontSize: 14, lineHeight: 19, fontWeight: "700", color: colors.ink },
+  updateTitle: { fontSize: 14, lineHeight: 19, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink },
   updateMsg: { fontSize: 12, lineHeight: 17, color: colors.ink3, marginTop: 2 },
   updateBtn: { flexDirection: "row", alignItems: "center", gap: 3, height: 30, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.mossSoft, backgroundColor: colors.paper },
-  updateBtnText: { fontSize: 12.5, fontWeight: "700", color: colors.moss },
-  barNum: { width: 26, textAlign: "right", fontSize: 12, fontWeight: "700", color: colors.ink },
+  updateBtnText: { fontSize: 12.5, fontWeight: "700", fontFamily: fonts.bold, color: colors.moss },
+  barNum: { width: 26, textAlign: "right", fontSize: 12, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink },
   cta: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: space.lg, paddingVertical: 14, borderRadius: radius.pill, backgroundColor: colors.ink, ...shadow(2) },
-  ctaText: { fontSize: 15, fontWeight: "700", color: colors.white },
+  ctaText: { fontSize: 15, fontWeight: "700", fontFamily: fonts.bold, color: colors.white },
 });

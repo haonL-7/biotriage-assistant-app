@@ -27,3 +27,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Inter (fonts)
+
+`app/assets/fonts/Inter-Regular.ttf`, `Inter-Medium.ttf`, `Inter-SemiBold.ttf`, `Inter-Bold.ttf` — Inter by Rasmus Andersson, licensed under the SIL Open Font License 1.1 (https://rsms.me/inter/). Instanced from the Inter variable font (wght axis) that ships with the local DeepSeek Harness (DSH) UI bundle.

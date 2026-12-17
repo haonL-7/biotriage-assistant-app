@@ -9,7 +9,7 @@ import {
   abstractOf, buildGalaxy, constellationFor, flyMessage, legendItems, paperMeta, pointForDoc, relatedDocs, searchDocs, shouldSearch,
   type GalaxyHandle, type GalaxySelection, type RelatedPaper, type SearchHit,
 } from "../galaxy.ts";
-import { colors, shadow } from "../theme.ts";
+import { colors, shadow, fonts } from "../theme.ts";
 import Galaxy from "./Galaxy";
 
 const GOLD = "rgba(243,220,140,0.55)";
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(8,18,33,0.62)", borderWidth: 1, borderColor: "rgba(255,255,255,0.12)",
   },
   chipOn: { borderColor: GOLD, backgroundColor: "rgba(243,220,140,0.14)" },
-  chipText: { fontSize: 12, fontWeight: "600", color: "#E6ECF4", maxWidth: 120 },
+  chipText: { fontSize: 12, fontWeight: "600", fontFamily: fonts.semi, color: "#E6ECF4", maxWidth: 120 },
   chipCount: { fontSize: 11, color: "rgba(217,190,106,0.85)" },
   dot: { width: 8, height: 8, borderRadius: 4 },
 
@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   },
   row: { height: 44, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14 },
   rowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "rgba(255,255,255,0.10)" },
-  rowTitle: { fontSize: 14, lineHeight: 18, fontWeight: "600", color: "#F2F5FA" },
+  rowTitle: { fontSize: 14, lineHeight: 18, fontWeight: "600", fontFamily: fonts.semi, color: "#F2F5FA" },
   rowMeta: { fontSize: 11, lineHeight: 14, color: "rgba(201,214,230,0.7)" },
   noHit: { fontSize: 13, color: "rgba(201,214,230,0.75)" },
 
@@ -279,22 +279,22 @@ const styles = StyleSheet.create({
   },
   cardBar: { position: "absolute", left: 0, top: 0, bottom: 0, width: 4 },
   cardHead: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  cardTitle: { fontSize: 15, lineHeight: 21, fontWeight: "700", color: colors.ink },
+  cardTitle: { fontSize: 15, lineHeight: 21, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink },
   cardMeta: { fontSize: 12, lineHeight: 17, color: "#6B7280", marginTop: 3 },
   closeBtn: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
   absBox: { maxHeight: 8 * 19, paddingRight: 4 },
   absText: { fontSize: 13, lineHeight: 19, color: colors.ink2 },
   relWrap: { marginTop: 12 },
-  relHead: { fontSize: 12, fontWeight: "700", color: "#6B7280", marginBottom: 6 },
+  relHead: { fontSize: 12, fontWeight: "700", fontFamily: fonts.bold, color: "#6B7280", marginBottom: 6 },
   relRow: { gap: 8, paddingRight: 4 },
   relCard: { width: 156, minHeight: 62, borderRadius: 12, backgroundColor: colors.bg, paddingHorizontal: 10, paddingVertical: 8 },
   relDot: { width: 6, height: 6, borderRadius: 3, marginBottom: 4 },
-  relTitle: { fontSize: 12.5, lineHeight: 16.5, fontWeight: "600", color: colors.ink },
+  relTitle: { fontSize: 12.5, lineHeight: 16.5, fontWeight: "600", fontFamily: fonts.semi, color: colors.ink },
   relMeta: { fontSize: 11, color: "#6B7280", marginTop: 2 },
   actions: { flexDirection: "row", gap: 8, marginTop: 12 },
   btn: { flex: 1, height: 40, borderRadius: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   btnPrimary: { backgroundColor: colors.moss },
-  btnPrimaryText: { fontSize: 14, fontWeight: "700", color: "#FFFFFF" },
+  btnPrimaryText: { fontSize: 14, fontWeight: "700", fontFamily: fonts.bold, color: "#FFFFFF" },
   btnGhost: { backgroundColor: colors.fill },
-  btnGhostText: { fontSize: 14, fontWeight: "600", color: colors.ink2 },
+  btnGhostText: { fontSize: 14, fontWeight: "600", fontFamily: fonts.semi, color: colors.ink2 },
 });

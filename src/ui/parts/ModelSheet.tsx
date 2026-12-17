@@ -4,7 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { Notice, PressableScale, Sheet, Toggle, type IconName } from "../components.tsx";
 import type { LocalLlm } from "../hooks.ts";
 import { MODEL_PRESETS, formatBytes } from "../../logic/models.ts";
-import { colors, radius, space, type } from "../theme.ts";
+import { colors, radius, space, type, fonts } from "../theme.ts";
 
 interface Props {
   visible: boolean;
@@ -184,22 +184,22 @@ const styles = StyleSheet.create({
   metaRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 3 },
   meta: { fontSize: 12, color: colors.ink3 },
   quant: { ...type.mono, fontSize: 12, color: colors.ink2, paddingHorizontal: 6, paddingVertical: 1, borderRadius: 5, backgroundColor: colors.sunken, overflow: "hidden" },
-  tag: { fontSize: 12, fontWeight: "600", color: colors.moss, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: colors.mossSoft, overflow: "hidden" },
+  tag: { fontSize: 12, fontWeight: "600", fontFamily: fonts.semi, color: colors.moss, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: colors.mossSoft, overflow: "hidden" },
   dlPill: { flexDirection: "row", alignItems: "center", gap: 3, height: 30, paddingHorizontal: 11, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.mossSoft, backgroundColor: colors.paper },
   dlPillActive: { backgroundColor: colors.mossTint, paddingLeft: 4 },
-  dlAction: { fontSize: 12.5, fontWeight: "700", color: colors.moss },
+  dlAction: { fontSize: 12.5, fontWeight: "700", fontFamily: fonts.bold, color: colors.moss },
   useBtn: { height: 30, justifyContent: "center", paddingHorizontal: 14, borderRadius: radius.pill, backgroundColor: colors.moss },
-  useBtnText: { fontSize: 12.5, fontWeight: "700", color: colors.white },
+  useBtnText: { fontSize: 12.5, fontWeight: "700", fontFamily: fonts.bold, color: colors.white },
   trash: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", marginRight: -6 },
   stateCard: { flexDirection: "row", alignItems: "center", gap: 14, padding: space.lg, borderRadius: radius.lg, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
   stateIcon: { width: 48, height: 48, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  stateTitle: { fontSize: 15, fontWeight: "700" },
+  stateTitle: { fontSize: 15, fontWeight: "700", fontFamily: fonts.bold },
   group: { marginTop: space.md, borderRadius: radius.lg, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: space.lg, paddingVertical: 14, minHeight: 56 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.lineStrong },
-  rowTitle: { fontSize: 15, fontWeight: "600", color: colors.ink },
+  rowTitle: { fontSize: 15, fontWeight: "600", fontFamily: fonts.semi, color: colors.ink },
   steps: { marginTop: space.xl, paddingHorizontal: 2 },
   step: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 7 },
   stepNum: { width: 22, height: 22, borderRadius: 11, borderWidth: 1, borderColor: colors.lineStrong, alignItems: "center", justifyContent: "center" },
-  stepNumText: { fontSize: 12, fontWeight: "600", color: colors.ink2 },
+  stepNumText: { fontSize: 12, fontWeight: "600", fontFamily: fonts.semi, color: colors.ink2 },
 });

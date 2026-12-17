@@ -40,7 +40,7 @@ import { LibraryPane, type LibraryTab } from "./parts/LibrarySheet.tsx";
 import ModelSheet from "./parts/ModelSheet.tsx";
 import Turn, { type TurnData } from "./parts/Turn.tsx";
 import Welcome from "./parts/Welcome.tsx";
-import { colors, MAX_WIDTH, radius, shadow, space, type } from "./theme.ts";
+import { colors, MAX_WIDTH, radius, shadow, space, type, fonts } from "./theme.ts";
 
 const MAX_TURNS = 20;
 
@@ -491,8 +491,8 @@ const styles = StyleSheet.create({
   top: { flexDirection: "row", alignItems: "center", paddingHorizontal: 6, paddingBottom: 6, backgroundColor: colors.bg },
   titleBtn: { flex: 1, alignItems: "center", paddingVertical: 2 },
   brandRow: { flexDirection: "row", alignItems: "center", gap: 3 },
-  brand: { fontSize: 17, lineHeight: 22, fontWeight: "700", color: colors.ink },
-  brandSub: { fontSize: 12, lineHeight: 16, fontWeight: "500", color: colors.ink3, marginTop: 1 },
+  brand: { fontSize: 17, lineHeight: 22, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink },
+  brandSub: { fontSize: 12, lineHeight: 16, fontWeight: "500", fontFamily: fonts.medium, color: colors.ink3, marginTop: 1 },
   dot: { width: 7, height: 7, borderRadius: 4, marginLeft: 3, marginTop: 2 },
   topSpacer: { width: 40 },
 
@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
   dockFade: { position: "absolute", left: 0, right: 0, top: -24, height: 24 },
   emptyHint: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "center", marginBottom: 8, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.amberSoft },
   emptyHintText: { fontSize: 13, color: colors.amberInk },
-  emptyHintAction: { fontSize: 13, fontWeight: "700", color: colors.amber, marginLeft: 2 },
+  emptyHintAction: { fontSize: 13, fontWeight: "700", fontFamily: fonts.bold, color: colors.amber, marginLeft: 2 },
   dock: { backgroundColor: colors.paper, borderRadius: 26, paddingHorizontal: 6, paddingTop: 6, paddingBottom: 4, ...shadow(2) },
   inputRow: { flexDirection: "row", alignItems: "flex-end", gap: 6 },
   plusBtn: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.fill, alignItems: "center", justifyContent: "center" },
@@ -514,7 +514,7 @@ const styles = StyleSheet.create({
   stopSquare: { width: 12, height: 12, borderRadius: 3, backgroundColor: colors.white },
   dockFoot: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 8, paddingTop: 2, paddingBottom: 2 },
   chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.fill },
-  chipText: { fontSize: 13, fontWeight: "700", color: colors.ink2 },
+  chipText: { fontSize: 13, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink2 },
   dockHint: { flex: 1, textAlign: "right", fontSize: 12, color: colors.ink3 },
 
   bigHead: { paddingHorizontal: 16, paddingBottom: 8 },

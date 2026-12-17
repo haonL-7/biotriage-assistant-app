@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Image, StyleSheet, Text } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { NATIVE_DRIVER } from "../components.tsx";
-import { colors } from "../theme.ts";
+import { colors, fonts } from "../theme.ts";
 
 export default function LaunchSplash() {
   const [gone, setGone] = useState(false);
@@ -40,6 +40,6 @@ const styles = StyleSheet.create({
   root: { alignItems: "center", justifyContent: "center", zIndex: 999, elevation: 999 },
   star: { position: "absolute", backgroundColor: "#FFFFFF" },
   mark: { width: 104, height: 104, tintColor: "#FFFFFF" },
-  name: { marginTop: 14, fontSize: 30, lineHeight: 38, fontWeight: "700", color: "#FFFFFF", letterSpacing: 4 },
-  tag: { marginTop: 6, fontSize: 14, lineHeight: 20, fontWeight: "500", color: "rgba(255,255,255,0.72)", letterSpacing: 6 },
+  name: { marginTop: 14, fontSize: 30, lineHeight: 38, fontWeight: "700", fontFamily: fonts.bold, color: "#FFFFFF", letterSpacing: 4 },
+  tag: { marginTop: 6, fontSize: 14, lineHeight: 20, fontWeight: "500", fontFamily: fonts.medium, color: "rgba(255,255,255,0.72)", letterSpacing: 6 },
 });

@@ -6,7 +6,7 @@ import { openableUrl, urlHost } from "../../logic/links.ts";
 import type { LocalCitation, QAResult, QAScope } from "../../logic/qa.ts";
 import { animateLayout, FadeIn, Notice, Skeleton, TypingDots } from "../components.tsx";
 import { citationMeta, SCOPE_LABELS } from "../format.ts";
-import { colors, radius, shadow, space, type } from "../theme.ts";
+import { colors, radius, shadow, space, type, fonts } from "../theme.ts";
 
 export interface TurnData {
   id: number;
@@ -256,39 +256,39 @@ const styles = StyleSheet.create({
   answer: { paddingHorizontal: 0 },
   aHead: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: space.md },
   aMark: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.night },
-  aName: { fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.ink },
+  aName: { fontSize: 14, lineHeight: 18, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink },
   statusChip: { height: 22, paddingHorizontal: 8, borderRadius: 11, justifyContent: "center" },
-  statusChipText: { fontSize: 12, fontWeight: "600" },
-  aLabel: { fontSize: 12.5, fontWeight: "700" },
+  statusChipText: { fontSize: 12, fontWeight: "600", fontFamily: fonts.semi },
+  aLabel: { fontSize: 12.5, fontWeight: "700", fontFamily: fonts.bold },
   stopChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.sunken },
-  stopChipText: { fontSize: 12, fontWeight: "700", color: colors.ink },
+  stopChipText: { fontSize: 12, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink },
   more: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", marginTop: 8 },
-  moreText: { fontSize: 13, fontWeight: "700", color: colors.moss },
+  moreText: { fontSize: 13, fontWeight: "700", fontFamily: fonts.bold, color: colors.moss },
   pending: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6 },
 
   empty: { gap: 6, padding: space.lg, borderRadius: 16, backgroundColor: colors.paper },
   emptyTitle: { ...type.heading },
   retry: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", marginTop: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.mossTint },
-  retryText: { fontSize: 13, fontWeight: "700", color: colors.moss },
+  retryText: { fontSize: 13, fontWeight: "700", fontFamily: fonts.bold, color: colors.moss },
 
   sources: { marginTop: space.xl },
   srcHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: space.sm, paddingHorizontal: 2 },
   legend: { flexDirection: "row", gap: 12 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
-  legendText: { fontSize: 12, color: colors.ink3, fontWeight: "600" },
+  legendText: { fontSize: 12, color: colors.ink3, fontWeight: "600", fontFamily: fonts.semi },
   srcList: { gap: 10 },
   src: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 14, paddingVertical: 14, backgroundColor: colors.paper, borderRadius: 14 },
   srcDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.lineStrong },
   rank: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 1 },
-  rankText: { fontSize: 12, fontWeight: "600", fontFamily: type.serif.fontFamily },
-  srcTitle: { fontSize: 15, lineHeight: 21, fontWeight: "700", color: colors.ink },
+  rankText: { fontSize: 12, fontWeight: "600", fontFamily: fonts.semi },
+  srcTitle: { fontSize: 15, lineHeight: 21, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink },
   srcMeta: { fontSize: 12, color: colors.ink3, marginTop: 3 },
   srcSnippet: { fontSize: 14, lineHeight: 21, color: colors.ink2, marginTop: 6 },
   srcFull: { fontSize: 13.5, lineHeight: 21.5, color: colors.ink, marginTop: 10 },
   linkBlock: { marginTop: 10, gap: 6 },
   linkBtn: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", maxWidth: "100%", paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, borderWidth: 1 },
-  linkText: { flexShrink: 1, fontSize: 12, fontWeight: "700" },
+  linkText: { flexShrink: 1, fontSize: 12, fontWeight: "700", fontFamily: fonts.bold },
   url: { fontSize: 12, color: colors.ink3 },
   linkErr: { fontSize: 12, color: colors.danger },
 });

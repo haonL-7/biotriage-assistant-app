@@ -3,7 +3,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, Text, View } from "react-native";
 import { formatImportedAt } from "../../logic/importParser.ts";
 import { FadeIn, PressableScale } from "../components.tsx";
-import { colors, space, type } from "../theme.ts";
+import { colors, space, type, fonts } from "../theme.ts";
 
 const SUGGESTIONS = ["单细胞去卷积有哪些方法？", "肠道菌群与 IBD 的关联证据", "CRISPR 脱靶效应如何评估", "蛋白质结构预测的最新进展"];
 
@@ -93,14 +93,14 @@ const styles = StyleSheet.create({
   quickWrap: { flex: 1 },
   quickCard: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 10 },
   quickIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
-  quickTitle: { flex: 1, fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.ink },
+  quickTitle: { flex: 1, fontSize: 14, lineHeight: 18, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink },
   sectionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.xxl },
-  section: { fontSize: 13, fontWeight: "700", color: colors.ink3, marginTop: space.xxl, marginBottom: 8 },
-  more: { fontSize: 13, fontWeight: "700", color: colors.moss, marginTop: space.xxl },
+  section: { fontSize: 13, fontWeight: "700", fontFamily: fonts.bold, color: colors.ink3, marginTop: space.xxl, marginBottom: 8 },
+  more: { fontSize: 13, fontWeight: "700", fontFamily: fonts.bold, color: colors.moss, marginTop: space.xxl },
   list: { backgroundColor: colors.surface, borderRadius: 16, overflow: "hidden" },
   sugg: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 14 },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
-  suggText: { flex: 1, fontSize: 15, lineHeight: 21, fontWeight: "500", color: colors.ink },
-  recentTitle: { fontSize: 15, lineHeight: 20, fontWeight: "600", color: colors.ink },
+  suggText: { flex: 1, fontSize: 15, lineHeight: 21, fontWeight: "500", fontFamily: fonts.medium, color: colors.ink },
+  recentTitle: { fontSize: 15, lineHeight: 20, fontWeight: "600", fontFamily: fonts.semi, color: colors.ink },
   recentMeta: { fontSize: 12, lineHeight: 16, color: colors.ink3, marginTop: 2 },
 });

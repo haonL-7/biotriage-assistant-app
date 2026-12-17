@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NATIVE_DRIVER } from "../components.tsx";
-import { colors, space } from "../theme.ts";
+import { colors, space, fonts } from "../theme.ts";
 
 export type AppTab = "chat" | "galaxy" | "library" | "profile";
 
@@ -98,6 +98,6 @@ const styles = StyleSheet.create({
   item: { flex: 1, paddingVertical: 2 },
   itemInner: { alignItems: "center", gap: 2 },
   pill: { width: PILL_W, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
-  label: { fontSize: 11, lineHeight: 14, fontWeight: "500", color: colors.ink3 },
-  labelOn: { color: colors.moss, fontWeight: "700" },
+  label: { fontSize: 11, lineHeight: 14, fontWeight: "500", fontFamily: fonts.medium, color: colors.ink3 },
+  labelOn: { color: colors.moss, fontWeight: "700", fontFamily: fonts.bold },
 });
