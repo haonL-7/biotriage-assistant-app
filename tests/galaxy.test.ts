@@ -210,3 +210,24 @@ test("buildGalaxyHtml: RN → page message handler covers fly/focus/reset/desele
   const m = h.match(/<script>([\s\S]*?)<\/script>/);
   assert.doesNotThrow(() => new Function(m![1]));
 });
+test("relatedDocs: same-domain content similarity; constellationFor returns world coords", async () => {
+  const { relatedDocs, constellationFor } = await import("../src/ui/galaxy.ts");
+  const list: CorpusDoc[] = [
+    { id: "t", title: "Gut microbiome and obesity", abstract: "microbiome obesity insulin resistance", domain: "nutrition" },
+    { id: "a", title: "Gut microbiome in obesity", abstract: "obesity microbiome insulin", domain: "nutrition" },
+    { id: "b", title: "Random geology paper", abstract: "rocks and minerals", domain: "nutrition" },
+    { id: "c", title: "Gut microbiome and obesity", abstract: "microbiome obesity insulin resistance", domain: "other" },
+  ];
+  const rel = relatedDocs(list, "t", 5);
+  assert.equal(rel.length, 1);
+  assert.equal(rel[0].id, "a");
+  assert.ok(rel[0].score > 0);
+  const msg = constellationFor(list, "t", 5);
+  assert.equal(msg.type, "constellation");
+  if (msg.type === "constellation") {
+    assert.equal(msg.links.length, 1);
+    assert.equal(msg.links[0].id, "a");
+    assert.ok(Number.isFinite(msg.links[0].x) && Number.isFinite(msg.links[0].y) && Number.isFinite(msg.links[0].z));
+  }
+  assert.deepEqual(relatedDocs(list, "nope"), []);
+});

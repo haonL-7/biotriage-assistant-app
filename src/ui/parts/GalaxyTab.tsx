@@ -6,8 +6,8 @@ import { getCorpusDocs } from "../../data/corpus.ts";
 import { NATIVE_DRIVER } from "../components.tsx";
 import { domainLabel } from "../format.ts";
 import {
-  abstractOf, buildGalaxy, flyMessage, legendItems, paperMeta, pointForDoc, searchDocs, shouldSearch,
-  type GalaxyHandle, type GalaxySelection, type SearchHit,
+  abstractOf, buildGalaxy, constellationFor, flyMessage, legendItems, paperMeta, pointForDoc, relatedDocs, searchDocs, shouldSearch,
+  type GalaxyHandle, type GalaxySelection, type RelatedPaper, type SearchHit,
 } from "../galaxy.ts";
 import { colors, shadow } from "../theme.ts";
 import Galaxy from "./Galaxy";
@@ -43,6 +43,12 @@ export default function GalaxyTab({ version, onAskPaper }: { version: string; on
   useEffect(() => { galaxy.current?.send({ type: "config", top: Math.round(headH), tip: false }); }, [headH, version]);
 
   useEffect(() => { setShowAbs(false); }, [sel?.id]);
+
+  const related = useMemo(() => (sel ? relatedDocs(docs, sel.id, 6) : []), [docs, sel?.id]);
+  useEffect(() => {
+    if (!sel) { galaxy.current?.send({ type: "constellation", links: [] }); return; }
+    galaxy.current?.send(constellationFor(docs, sel.id, 6));
+  }, [sel?.id, docs]);
 
   const dismiss = () => { Keyboard.dismiss(); inputRef.current?.blur(); setOpen(false); };
 
@@ -161,6 +167,9 @@ export default function GalaxyTab({ version, onAskPaper }: { version: string; on
           showAbs={showAbs}
           onToggleAbs={() => setShowAbs((v) => !v)}
           onAsk={() => onAskPaper(sel.title)}
+          related={related}
+          colorOf={colorOf}
+          onPickRelated={(rid) => { const p = pointForDoc(docs, rid); if (p) galaxy.current?.send(flyMessage(p)); }}
           onClose={() => { setSel(null); galaxy.current?.send({ type: "deselect" }); }}
         />
       ) : null}
@@ -168,9 +177,9 @@ export default function GalaxyTab({ version, onAskPaper }: { version: string; on
   );
 }
 
-function PaperCard({ sel, color, abstract, showAbs, onToggleAbs, onAsk, onClose }: {
-  sel: GalaxySelection; color: string; abstract: string; showAbs: boolean;
-  onToggleAbs: () => void; onAsk: () => void; onClose: () => void;
+function PaperCard({ sel, color, abstract, showAbs, related, colorOf, onToggleAbs, onAsk, onClose, onPickRelated }: {
+  sel: GalaxySelection; color: string; abstract: string; showAbs: boolean; related: RelatedPaper[]; colorOf: Map<string, string>;
+  onToggleAbs: () => void; onAsk: () => void; onClose: () => void; onPickRelated: (id: string) => void;
 }) {
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -193,6 +202,20 @@ function PaperCard({ sel, color, abstract, showAbs, onToggleAbs, onAsk, onClose 
         <ScrollView style={styles.absBox} nestedScrollEnabled showsVerticalScrollIndicator>
           <Text style={styles.absText}>{abstract || "这篇论文没有收录摘要。"}</Text>
         </ScrollView>
+      ) : null}
+      {related.length ? (
+        <View style={styles.relWrap}>
+          <Text style={styles.relHead}>相关文献 · {related.length}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.relRow}>
+            {related.map((r) => (
+              <Pressable key={r.id} onPress={() => onPickRelated(r.id)} style={({ pressed }) => [styles.relCard, pressed && { opacity: 0.7 }]} accessibilityRole="button" accessibilityLabel={"相关文献：" + r.title}>
+                <View style={[styles.relDot, { backgroundColor: colorOf.get(r.domain) ?? "#8FB8E8" }]} />
+                <Text style={styles.relTitle} numberOfLines={2}>{r.title}</Text>
+                {r.year ? <Text style={styles.relMeta}>{r.year}</Text> : null}
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
       ) : null}
       <View style={styles.actions}>
         <Pressable onPress={onAsk} style={({ pressed }) => [styles.btn, styles.btnPrimary, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={"就此提问：" + sel.title}>
@@ -254,6 +277,13 @@ const styles = StyleSheet.create({
   closeBtn: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
   absBox: { maxHeight: 8 * 19, marginTop: 10, paddingRight: 4 },
   absText: { fontSize: 13, lineHeight: 19, color: colors.ink2 },
+  relWrap: { marginTop: 12 },
+  relHead: { fontSize: 12, fontWeight: "700", color: "#6B7280", marginBottom: 6 },
+  relRow: { gap: 8, paddingRight: 4 },
+  relCard: { width: 156, minHeight: 62, borderRadius: 12, backgroundColor: colors.bg, paddingHorizontal: 10, paddingVertical: 8 },
+  relDot: { width: 6, height: 6, borderRadius: 3, marginBottom: 4 },
+  relTitle: { fontSize: 12.5, lineHeight: 16.5, fontWeight: "600", color: colors.ink },
+  relMeta: { fontSize: 11, color: "#6B7280", marginTop: 2 },
   actions: { flexDirection: "row", gap: 8, marginTop: 12 },
   btn: { flex: 1, height: 40, borderRadius: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   btnPrimary: { backgroundColor: colors.moss },

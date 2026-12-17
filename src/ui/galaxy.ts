@@ -277,9 +277,12 @@ export type GalaxyInMsg =
   | { type: "focus"; c: number }
   | { type: "reset" }
   | { type: "deselect" }
-  | { type: "config"; top?: number; bottom?: number; tip?: boolean };
+  | { type: "config"; top?: number; bottom?: number; tip?: boolean }
+  | { type: "constellation"; links: ConstellationStar[] };
 
 export interface GalaxyHandle { send(msg: GalaxyInMsg): void; }
+
+export interface ConstellationStar { id: string; x: number; y: number; z: number; c: number; t: string; yr?: number; }
 
 /** Search gate: ≥1 CJK character or ≥2 Latin letters/digits. */
 export function shouldSearch(q: string): boolean {
@@ -318,4 +321,63 @@ export function paperQuestion(title: string): string {
 export function abstractOf(docs: CorpusDoc[], id: string): string {
   const d = docs.find((x) => String(x.id) === id);
   return String(d?.abstract ?? "").trim();
+}
+
+// ---------- related papers (constellation) ----------
+
+const STOP = new Set(["that","this","with","from","were","have","been","into","their","there","these","those","which","using","used","were","also","such","than","then","they","them","more","most","some","other","among","between","through","however","while","within","without","based","study","studies","results","result","paper","analysis","significant","significantly","associated","association","compared","compared","higher","lower","increase","increased","decrease","decreased","effect","effects","data","were","showed","show","found","using"]);
+function termsOf(text: string): string[] {
+  const s = text.normalize("NFKC").toLowerCase();
+  const out = new Set<string>();
+  for (const m of s.matchAll(/[a-z][a-z0-9-]{3,}/g)) { const w = m[0]; if (!STOP.has(w)) out.add(w); }
+  for (const m of s.matchAll(/[\u3400-\u9fff]+/g)) { const run = m[0]; for (let i = 0; i + 1 < run.length; i++) out.add(run.slice(i, i + 2)); }
+  return Array.from(out);
+}
+
+export interface RelatedPaper { id: string; title: string; domain: string; year?: number; score: number; }
+
+/** Content-similar papers inside the same domain galaxy (IDF-weighted shared title/abstract terms) — used for constellation links. */
+export function relatedDocs(docs: CorpusDoc[], id: string, limit = 6): RelatedPaper[] {
+  const target = docs.find((d) => String(d.id) === id);
+  if (!target) return [];
+  const targetTerms = new Set(termsOf(String(target.title ?? "") + " " + String(target.abstract ?? "")));
+  if (!targetTerms.size) return [];
+  const dom = String(target.domain ?? "other");
+  const cands: { doc: CorpusDoc; set: Set<string> }[] = [];
+  const df = new Map<string, number>();
+  for (const d of docs) {
+    if (String(d.domain ?? "other") !== dom || String(d.id) === id) continue;
+    const set = new Set(termsOf(String(d.title ?? "") + " " + String(d.abstract ?? "")));
+    if (!set.size) continue;
+    cands.push({ doc: d, set });
+    for (const t of set) if (targetTerms.has(t)) df.set(t, (df.get(t) ?? 0) + 1);
+  }
+  if (!cands.length) return [];
+  const N = cands.length;
+  const out: RelatedPaper[] = [];
+  for (const c of cands) {
+    let score = 0, shared = 0;
+    for (const t of c.set) {
+      if (!targetTerms.has(t)) continue;
+      shared++;
+      score += Math.log(1 + N / Math.max(1, df.get(t) ?? N));
+    }
+    if (!shared) continue;
+    const title = String(c.doc.title ?? "");
+    const norm = score / Math.sqrt(c.set.size + 8) + (title && String(target.title ?? "").toLowerCase().slice(0, 24) === title.toLowerCase().slice(0, 24) ? 0.5 : 0);
+    out.push({ id: String(c.doc.id), title: title || String(c.doc.id), domain: dom, year: typeof c.doc.year === "number" ? c.doc.year : undefined, score: norm });
+  }
+  out.sort((a, b) => b.score - a.score || (b.year ?? 0) - (a.year ?? 0));
+  return out.slice(0, limit);
+}
+
+/** Build the constellation message for a selected paper: its related papers as world coordinates. */
+export function constellationFor(docs: CorpusDoc[], id: string, limit = 6): GalaxyInMsg {
+  const rel = relatedDocs(docs, id, limit);
+  const links: ConstellationStar[] = [];
+  for (const r of rel) {
+    const p = pointForDoc(docs, r.id);
+    if (p) links.push({ id: p.i, x: p.x, y: p.y, z: p.z, c: p.c, t: p.t, yr: p.yr });
+  }
+  return { type: "constellation", links };
 }
