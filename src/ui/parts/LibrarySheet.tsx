@@ -8,6 +8,7 @@ import { corpusDomainCounts } from "../../data/corpus.ts";
 import { formatImportedAt } from "../../logic/importParser.ts";
 import { animateLayout, FadeIn, Notice, PressableScale, Segmented, Sheet, type IconName } from "../components.tsx";
 import { domainLabel } from "../format.ts";
+import Constellation from "./Constellation.tsx";
 import type { CorpusUpdate, MemoryLibrary } from "../hooks.ts";
 import { colors, radius, shadow, space, type } from "../theme.ts";
 
@@ -167,6 +168,7 @@ function MemoryPane({ library, onAsk }: { library: MemoryLibrary; onAsk: () => v
 function CorpusPane({ onAsk, corpus }: { onAsk: () => void; corpus: CorpusUpdate }) {
   const domains = useMemo(() => corpusDomainCounts(), [corpus.stats]);
   const max = Math.max(1, ...domains.map((d) => d.count));
+  const [view, setView] = useState<"star" | "list">("star");
   return (
     <View>
       <View style={styles.corpusHero}>
@@ -177,17 +179,26 @@ function CorpusPane({ onAsk, corpus }: { onAsk: () => void; corpus: CorpusUpdate
         </View>
       </View>
 
-      <View style={[styles.list, { paddingVertical: space.sm }]} accessible accessibilityLabel={"领域分布：" + domains.map((d) => domainLabel(d.domain) + " " + d.count + " 篇").join("，")}>
-        {domains.map((d) => (
-          <View key={d.domain} style={styles.barRow}>
-            <Text style={styles.barLabel} numberOfLines={1}>{domainLabel(d.domain)}</Text>
-            <View style={styles.barTrack}>
-              <View style={[styles.barFill, { width: `${(d.count / max) * 100}%` }]} />
-            </View>
-            <Text style={styles.barNum}>{d.count}</Text>
-          </View>
-        ))}
+      <View style={{ marginTop: space.md }}>
+        <Segmented size="sm" items={[{ key: "star", label: "星图" }, { key: "list", label: "列表" }]} value={view} onChange={setView} />
       </View>
+      {view === "star" ? (
+        <View style={{ marginTop: space.sm }}>
+          <Constellation domains={domains} total={corpus.stats.total} />
+        </View>
+      ) : (
+        <View style={[styles.list, { paddingVertical: space.sm, marginTop: space.sm }]} accessible accessibilityLabel={"领域分布：" + domains.map((d) => domainLabel(d.domain) + " " + d.count + " 篇").join("，")}>
+          {domains.map((d) => (
+            <View key={d.domain} style={styles.barRow}>
+              <Text style={styles.barLabel} numberOfLines={1}>{domainLabel(d.domain)}</Text>
+              <View style={styles.barTrack}>
+                <View style={[styles.barFill, { width: `${(d.count / max) * 100}%` }]} />
+              </View>
+              <Text style={styles.barNum}>{d.count}</Text>
+            </View>
+          ))}
+        </View>
+      )}
 
       <View style={styles.updateBox}>
         <View style={styles.updateIcon}>
