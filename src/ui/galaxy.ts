@@ -1,5 +1,5 @@
 // Galaxy layout — trimmed from context-labs/aella-data-explorer (MIT) `frontend/src/utils/layoutTransforms.ts`.
-// One tilted 3D spiral galaxy per domain, arranged on a ring in 3D space.
+// Each domain is a tilted 3D galaxy; galaxies are spread through a 3D shell (bold z spread).
 // Shares the coordinate transform with the embedded canvas viewer (`galaxyHtml.ts`) and the RN search (`searchDocs`).
 import type { CorpusDoc } from "../core/types.ts";
 
@@ -9,13 +9,12 @@ export interface TransformConfig {
   clusterIndex: number;
   totalClusters: number;
   pointIndex: number;
-  /** Total papers in the galaxy (keeps large galaxies compact: seq term is normalised by it). */
   pointCount?: number;
 }
 
 export interface Bounds { minX: number; maxX: number; minY: number; maxY: number; }
 
-/** Trimmed port of aella's galaxyTransform (spiral arms, flattened galaxy; pointIndex term normalised). */
+/** Trimmed port of aella's galaxyTransform (kept for the spiral-arm maths / tests). */
 export function galaxyTransform(point: Point3D, config: TransformConfig, bounds: Bounds): Point3D {
   const nx = (point.x - bounds.minX) / (bounds.maxX - bounds.minX || 1);
   const ny = (point.y - bounds.minY) / (bounds.maxY - bounds.minY || 1);
@@ -33,7 +32,7 @@ export function galaxyTransform(point: Point3D, config: TransformConfig, bounds:
   return { x: finalRadius * Math.cos(finalAngle), y: finalRadius * Math.sin(finalAngle), z: height };
 }
 
-/** Low-saturation 18-colour ring (adjacent neighbours differ in hue); gold is reserved for interaction. */
+/** Low-saturation cool palette; gold is reserved for interaction states. */
 export const GALAXY_COLORS = [
   "#9DB8D9", "#7FA6CF", "#B7C8DE", "#8DB3C7", "#A3AEDB", "#C3D3E6", "#8FB5B0", "#B4C0CF",
 ];
@@ -88,15 +87,16 @@ function mulberry32(seed: number): () => number {
 
 const MAX_PAPERS = 6000;
 const DECO_PER_GALAXY = 100;
-const MAX_POINTS = 8000;
-const FALLBACK_BOUNDS: Bounds = { minX: 0, maxX: 100, minY: 0, maxY: 100 };
 
 function computeCluster(domain: string, count: number, i: number, n: number, maxCount: number): GalaxyCluster {
   const rnd = mulberry32(hashStr(domain));
-  // Sunflower disk: spreads the galaxies over the whole canvas instead of crowding a ring.
-  const ang = i * 2.399963229728653 + 0.4;
-  const spread = n > 1 ? 320 * Math.sqrt((i + 0.5) / n) : 0;
-  const size = 0.55 + 0.45 * Math.sqrt(count / maxCount);
+  // Fibonacci shell: bold 3D spread (x, y and a deep z axis), radius varying per galaxy.
+  const R3 = n > 1 ? 300 : 0;
+  const yy = n > 1 ? 1 - ((i + 0.5) * 2) / n : 0;
+  const rr = Math.sqrt(Math.max(0, 1 - yy * yy));
+  const th = i * 2.399963229728653 + 0.4;
+  const depth = 0.78 + rnd() * 0.42;
+  const size = 0.5 + 0.5 * Math.sqrt(count / maxCount);
   const color = galaxyColor(i);
   const radius = 78 * size;
   const tiltX = (rnd() - 0.5) * 1.3;
@@ -105,21 +105,40 @@ function computeCluster(domain: string, count: number, i: number, n: number, max
     domain, count, color,
     core: mixHex(color, "#FFF4DC", 0.65),
     edge: mixHex(color, "#6F8FB8", 0.35),
-    cx: Math.cos(ang) * spread * (0.9 + rnd() * 0.15),
-    cy: Math.sin(ang) * spread * (0.9 + rnd() * 0.15),
-    cz: (rnd() - 0.5) * 120,
-    radius, tiltX, tiltZ, arms: 3 + (i % 2),
+    cx: Math.cos(th) * rr * R3 * depth,
+    cy: yy * R3 * depth * 0.95,
+    cz: Math.sin(th) * rr * R3 * depth * 1.45,
+    radius, tiltX, tiltZ, arms: 2 + (i % 3),
   };
+}
+
+/** Organic galaxy disc: a filled stellar disc with a bulge, loose two/three-arm density waves and scattered field stars. */
+function localOf(u1: number, u2: number, u3: number, u4: number, cl: GalaxyCluster): Point3D {
+  const R = 100;
+  const field = u4 < 0.38;
+  let r: number, th: number;
+  if (field) {
+    r = R * Math.pow(u1, 0.55);
+    th = u2 * Math.PI * 2;
+  } else {
+    const arm = Math.min(cl.arms - 1, Math.floor(u3 * cl.arms));
+    r = R * Math.pow(u1, 0.62);
+    const wind = 0.95; // total winding along the arm — a loose sweep, not a coil
+    const spread = 0.5 + 0.75 * (r / R);
+    th = (arm / cl.arms) * Math.PI * 2 + wind * (r / R) + (u2 - 0.5) * spread;
+  }
+  // Thin disc with a thicker central bulge
+  const z = (u3 - 0.5) * 2 * (8 + 30 * Math.exp(-r / (R * 0.3)));
+  return { x: Math.cos(th) * r, y: Math.sin(th) * r, z };
 }
 
 /** Deterministic world position of a single paper in its domain galaxy (works for unsampled papers too). */
 function pointFromDoc(doc: CorpusDoc, pi: number, ci: number, cl: GalaxyCluster): GalaxyPoint {
   const id = String(doc.id);
   const rnd = mulberry32(hashStr(id));
-  const p = { x: rnd() * 100, y: rnd() * 100, z: (rnd() - 0.5) * 50 };
-  const local = galaxyTransform(p, { clusterIndex: ci, totalClusters: 4, pointIndex: pi, pointCount: cl.count }, FALLBACK_BOUNDS);
+  const local = localOf(rnd(), rnd(), rnd(), rnd(), cl);
   const scale = cl.radius / 100;
-  const x = local.x * scale, y = local.y * scale, z = local.z * scale * 2.2;
+  const x = local.x * scale, y = local.y * scale, z = local.z * scale;
   const cz = Math.cos(cl.tiltZ), sz = Math.sin(cl.tiltZ);
   const x2 = x * cz - y * sz, y2 = x * sz + y * cz;
   const cx = Math.cos(cl.tiltX), sx = Math.sin(cl.tiltX);
@@ -162,19 +181,22 @@ export function buildGalaxy(docs: CorpusDoc[]): GalaxyData {
     if (pi % step !== 0) continue;
     points.push(pointFromDoc(d, pi, ci, cl));
   }
-  // decorative arm stars (not papers, not clickable) so even small galaxies read as spirals
+  // decorative arm stars (not papers, not clickable) so even small galaxies read as galaxies
   for (let ci = 0; ci < clusters.length; ci++) {
     const cl = clusters[ci];
-    const drnd = mulberry32(hashStr(cl.domain + "|deco|"));
+    const drnd = mulberry32(hashStr(cl.domain + "|deco"));
     for (let k = 0; k < DECO_PER_GALAXY; k++) {
-      const p = { x: drnd() * 100, y: drnd() * 100, z: (drnd() - 0.5) * 50 };
-      const local = galaxyTransform(p, { clusterIndex: ci, totalClusters: 4, pointIndex: k, pointCount: DECO_PER_GALAXY }, FALLBACK_BOUNDS);
-      const sc = cl.radius / 100;
-      const x = local.x * sc, y = local.y * sc, z = local.z * sc * 2.2;
+      const local = localOf(drnd(), drnd(), drnd(), drnd(), cl);
+      const scale = cl.radius / 100;
+      const x = local.x * scale, y = local.y * scale, z = local.z * scale;
       const cz = Math.cos(cl.tiltZ), sz = Math.sin(cl.tiltZ);
       const x2 = x * cz - y * sz, y2 = x * sz + y * cz;
       const cx = Math.cos(cl.tiltX), sx = Math.sin(cl.tiltX);
-      points.push({ x: Math.round((x2 + cl.cx) * 100) / 100, y: Math.round((y2 * cx - z * sx + cl.cy) * 100) / 100, z: Math.round((y2 * sx + z * cx + cl.cz) * 100) / 100, c: ci, i: "deco-" + ci + "-" + k, t: "", m: 0, k: 0.6, d: 1 });
+      points.push({
+        x: Math.round((x2 + cl.cx) * 100) / 100, y: Math.round((y2 * cx - z * sx + cl.cy) * 100) / 100,
+        z: Math.round((y2 * sx + z * cx + cl.cz) * 100) / 100,
+        c: ci, i: "deco-" + ci + "-" + k, t: "", m: 0, k: 0.6, d: 1,
+      });
     }
   }
   return { clusters, points, total: docs.length };
@@ -222,7 +244,7 @@ export function searchDocs(docs: CorpusDoc[], query: string, limit = 20, domainL
     for (const t of terms) {
       if (/^\d{4}$/.test(t) && yr === Number(t)) { score += 5; continue; }
       const idx = title.indexOf(t);
-      if (idx >= 0) { score += idx === 0 ? 10 : (idx === 0 || /\s/.test(title[idx - 1]) ? 6 : 3) + (d.title && String(d.title).toLowerCase().startsWith(t) ? 4 : 0); }
+      if (idx >= 0) { score += idx === 0 ? 10 : (/\s/.test(title[idx - 1]) ? 6 : 3); }
       else if (domText.includes(t)) score += 2;
       else { ok = false; break; }
     }

@@ -167,7 +167,7 @@ const SCRIPT = `var DATA = __DATA__;
       var tier=p.d ? 0 : (p.m|0);
       var base = tier===0? 5.5 : tier===1? 8.5 : 12.0;
       var sz=base*Math.pow(Math.max(0.6,Math.min(1.6,f)),0.8);
-      var alpha=(p.d?0.35:tier===0?0.45:tier===1?0.65:0.85) * Math.max(0.35, Math.min(1, 0.45+0.55*f)) * dim2;
+      var alpha=(p.d?0.3:tier===0?0.4:tier===1?0.58:0.82) * Math.max(0.35, Math.min(1, 0.45+0.55*f)) * dim2;
       if(!p.d && tier===2 && !reduce){ alpha *= 1-0.18*(0.5+0.5*Math.sin(tsec*6.283/p.pd*1000+p.ph)); }
       ctx.globalAlpha=Math.max(0,Math.min(1,alpha));
       ctx.drawImage(spriteFor(p.c, tier), X-sz/2, Y-sz/2, sz, sz);
