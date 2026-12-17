@@ -189,7 +189,7 @@ function Sources({ citations }: { citations: LocalCitation[] }) {
           const isOpen = open === key;
           const url = openableUrl(c.url);
           const isMem = c.origin === "memory";
-          const tint = isMem ? colors.moss : colors.indigo;
+          const tint = isMem ? colors.moss : colors.goldInk;
           const meta = citationMeta(c);
           return (
             <Pressable
@@ -252,9 +252,9 @@ const styles = StyleSheet.create({
   gap: { marginBottom: space.md },
 
   qWrap: { alignItems: "flex-end", marginBottom: space.lg },
-  qBubble: { maxWidth: "86%", backgroundColor: colors.ink, borderRadius: 22, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 11 },
-  qText: { color: colors.white, fontSize: 15.5, lineHeight: 22 },
-  qScope: { ...type.caption, fontSize: 11, marginTop: 5, marginRight: 4 },
+  qBubble: { maxWidth: "86%", backgroundColor: colors.mossSoft, borderRadius: 18, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 11 },
+  qText: { color: colors.ink, fontSize: 15, lineHeight: 22 },
+  qScope: { ...type.caption, fontSize: 12, marginTop: 5, marginRight: 4 },
 
   answer: { paddingHorizontal: 2 },
   aHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: space.md },
@@ -276,12 +276,12 @@ const styles = StyleSheet.create({
   legend: { flexDirection: "row", gap: 12 },
   legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
-  legendText: { fontSize: 11, color: colors.ink3, fontWeight: "600" },
-  srcList: { backgroundColor: colors.paper, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: "hidden", ...shadow(1) },
+  legendText: { fontSize: 12, color: colors.ink3, fontWeight: "600" },
+  srcList: { backgroundColor: colors.paper, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: "hidden" },
   src: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 14, paddingVertical: 14 },
   srcDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.lineStrong },
   rank: { width: 24, height: 24, borderRadius: 8, alignItems: "center", justifyContent: "center", marginTop: 1 },
-  rankText: { fontSize: 12, fontWeight: "800" },
+  rankText: { fontSize: 12, fontWeight: "600", fontFamily: type.serif.fontFamily },
   srcTitle: { fontSize: 14.5, lineHeight: 20.5, fontWeight: "700", color: colors.ink },
   srcMeta: { fontSize: 12, color: colors.ink3, marginTop: 3 },
   srcSnippet: { fontSize: 13, lineHeight: 19.5, color: colors.ink2, marginTop: 6 },
@@ -289,6 +289,6 @@ const styles = StyleSheet.create({
   linkBlock: { marginTop: 10, gap: 6 },
   linkBtn: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", maxWidth: "100%", paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, borderWidth: 1 },
   linkText: { flexShrink: 1, fontSize: 12, fontWeight: "700" },
-  url: { fontSize: 11.5, color: colors.ink3 },
+  url: { fontSize: 12, color: colors.ink3 },
   linkErr: { fontSize: 12, color: colors.danger },
 });

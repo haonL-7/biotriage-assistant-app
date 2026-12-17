@@ -1,10 +1,11 @@
 // "历史对话" sheet: browse, reopen or delete persisted conversation threads.
 import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { formatImportedAt } from "../../logic/importParser.ts";
 import type { ThreadRecord } from "../../logic/threads.ts";
 import { PressableScale, Sheet } from "../components.tsx";
-import { colors, radius, shadow, space, type } from "../theme.ts";
+import { colors, radius, space, type } from "../theme.ts";
 
 interface Props {
   visible: boolean;
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export default function HistorySheet({ visible, onClose, threads, currentId, onOpen, onDelete, onNew }: Props) {
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   return (
     <Sheet visible={visible} onClose={onClose} title="历史对话" subtitle="保存在本机 · 最多保留 30 个对话" icon="time-outline">
       <PressableScale onPress={onNew} style={styles.newBtn} accessibilityRole="button" accessibilityLabel="开始新对话">
@@ -44,14 +46,11 @@ export default function HistorySheet({ visible, onClose, threads, currentId, onO
               <View key={t.id} style={[styles.row, i > 0 && styles.divider, current && styles.rowCurrent]}>
                 {current ? <View style={styles.accent} /> : null}
                 <Pressable
-                  onPress={() => onOpen(t.id)}
+                  onPress={() => { setConfirmId(null); onOpen(t.id); }}
                   style={({ pressed }) => [styles.rowMain, pressed && { opacity: 0.6 }]}
                   accessibilityRole="button"
                   accessibilityLabel={"打开对话：" + t.title + (current ? "（当前）" : "")}
                 >
-                  <View style={[styles.rowIcon, current && { backgroundColor: colors.moss }]}>
-                    <Ionicons name={current ? "chatbubble-ellipses" : "chatbubble-ellipses-outline"} size={15} color={current ? colors.white : colors.moss} />
-                  </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.title} numberOfLines={1}>{t.title}</Text>
                     <View style={styles.metaRow}>
@@ -62,15 +61,27 @@ export default function HistorySheet({ visible, onClose, threads, currentId, onO
                     </View>
                   </View>
                 </Pressable>
-                <Pressable
-                  onPress={() => onDelete(t.id)}
-                  hitSlop={8}
-                  style={({ pressed }) => [styles.del, pressed && { backgroundColor: colors.dangerSoft }]}
-                  accessibilityRole="button"
-                  accessibilityLabel={"删除对话：" + t.title}
-                >
-                  {({ pressed }) => <Ionicons name="trash-outline" size={16} color={pressed ? colors.danger : colors.ink3} />}
-                </Pressable>
+                {confirmId === t.id ? (
+                  <Pressable
+                    onPress={() => { setConfirmId(null); onDelete(t.id); }}
+                    hitSlop={6}
+                    style={styles.confirmBtn}
+                    accessibilityRole="button"
+                    accessibilityLabel={"确认删除对话：" + t.title}
+                  >
+                    <Text style={styles.confirmText}>确认删除</Text>
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    onPress={() => setConfirmId(t.id)}
+                    hitSlop={8}
+                    style={({ pressed }) => [styles.del, pressed && { backgroundColor: colors.dangerSoft }]}
+                    accessibilityRole="button"
+                    accessibilityLabel={"删除对话：" + t.title}
+                  >
+                    {({ pressed }) => <Ionicons name="trash-outline" size={16} color={pressed ? colors.danger : colors.ink3} />}
+                  </Pressable>
+                )}
               </View>
             );
           })}
@@ -86,7 +97,7 @@ export default function HistorySheet({ visible, onClose, threads, currentId, onO
 }
 
 const styles = StyleSheet.create({
-  newBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.ink, borderRadius: radius.pill, paddingVertical: 14, ...shadow(2) },
+  newBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, backgroundColor: colors.moss, borderRadius: radius.pill, paddingVertical: 14 },
   newText: { color: colors.white, fontSize: 15, fontWeight: "700" },
 
   listHead: { marginTop: space.xl, marginBottom: space.sm, paddingHorizontal: 2 },
@@ -99,12 +110,14 @@ const styles = StyleSheet.create({
   rowCurrent: { backgroundColor: colors.mossTint },
   accent: { position: "absolute", left: 0, top: 10, bottom: 10, width: 3, borderTopRightRadius: 2, borderBottomRightRadius: 2, backgroundColor: colors.moss },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.lineStrong },
-  rowMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 13 },
+  rowMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 13, paddingLeft: 0 },
   rowIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.mossTint, alignItems: "center", justifyContent: "center" },
   title: { fontSize: 14.5, lineHeight: 20, fontWeight: "700", color: colors.ink },
   metaRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 2 },
-  meta: { fontSize: 11.5, color: colors.ink3 },
-  currentTag: { marginLeft: 3, fontSize: 10.5, fontWeight: "800", color: colors.moss, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: colors.mossSoft, overflow: "hidden" },
+  meta: { fontSize: 12, color: colors.ink3 },
+  currentTag: { marginLeft: 3, fontSize: 12, fontWeight: "600", color: colors.moss, paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.pill, backgroundColor: colors.mossSoft, overflow: "hidden" },
+  confirmBtn: { height: 30, paddingHorizontal: 10, borderRadius: radius.pill, backgroundColor: colors.dangerSoft, justifyContent: "center" },
+  confirmText: { fontSize: 12, fontWeight: "700", color: colors.danger },
   del: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", marginLeft: 4 },
 
   lock: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5, marginTop: space.lg },

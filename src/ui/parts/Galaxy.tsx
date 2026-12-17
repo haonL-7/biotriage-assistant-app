@@ -11,15 +11,18 @@ import { radius } from "../theme.ts";
 export interface GalaxySelection { id: string; title: string; domain: string; year: number | null; }
 export interface GalaxyProps { height?: number; version?: string; onSelect?: (s: GalaxySelection | null) => void; onInteractionChange?: (active: boolean) => void; }
 
-export default function Galaxy({ height = 420, version, onSelect, onInteractionChange }: GalaxyProps) {
-  const html = useMemo(() => {
+export default function Galaxy({ height = 320, version, onSelect, onInteractionChange }: GalaxyProps) {
+  const { html, label } = useMemo(() => {
     const data = buildGalaxy(getCorpusDocs());
     const labels: Record<string, string> = {};
     for (const c of data.clusters) labels[c.domain] = domainLabel(c.domain);
-    return buildGalaxyHtml({ ...data, labels });
+    return {
+      html: buildGalaxyHtml({ ...data, labels }),
+      label: "语料星图：" + data.total + " 篇论文，" + data.clusters.length + " 个领域，可拖动旋转、点星系放大",
+    };
   }, [version]);
   return (
-    <View style={[styles.wrap, { height }]} accessibilityLabel={"语料星图，共 503 篇论文，可切换到列表"}>
+    <View style={[styles.wrap, { height }]} accessibilityLabel={label}>
       <WebView
         source={{ html }}
         style={styles.web}

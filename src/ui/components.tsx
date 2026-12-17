@@ -258,7 +258,6 @@ export function Sheet({ visible, onClose, title, subtitle, icon, children, scrol
         >
           <View style={styles.grabber} />
           <View style={styles.sheetHead}>
-            {icon ? <View style={styles.sheetIcon}><Ionicons name={icon} size={18} color={colors.ink} /></View> : null}
             <View style={{ flex: 1 }}>
               <Text style={type.title} accessibilityRole="header">{title}</Text>
               {subtitle ? <Text style={[type.caption, { marginTop: 2 }]}>{subtitle}</Text> : null}
@@ -278,7 +277,7 @@ const styles = StyleSheet.create({
   iconBtn: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   iconBtnFilled: { backgroundColor: colors.sunken },
   badge: { position: "absolute", top: 3, right: 1, minWidth: 17, height: 17, paddingHorizontal: 4, borderRadius: 9, backgroundColor: colors.moss, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: colors.bg },
-  badgeText: { color: colors.white, fontSize: 9.5, fontWeight: "800" },
+  badgeText: { color: colors.white, fontSize: 12, lineHeight: 15, fontWeight: "700" },
   dot: { position: "absolute", top: 8, right: 8, width: 9, height: 9, borderRadius: 5, borderWidth: 2, borderColor: colors.bg },
 
   notice: { flexDirection: "row", gap: 9, borderRadius: radius.sm, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 11 },
@@ -290,8 +289,8 @@ const styles = StyleSheet.create({
   segThumb: { position: "absolute", left: 3, top: 3, borderRadius: radius.pill, backgroundColor: colors.paper, ...shadow(1) },
   segItem: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   segText: { fontSize: 14, fontWeight: "600", color: colors.ink3 },
-  segTextActive: { color: colors.ink, fontWeight: "800" },
-  segCount: { fontSize: 11.5, fontWeight: "600", color: colors.ink3 },
+  segTextActive: { color: colors.ink, fontWeight: "600" },
+  segCount: { fontSize: 12, fontWeight: "600", color: colors.ink3 },
 
   toggle: { width: 48, height: 28, borderRadius: 14, padding: 3 },
   knob: { width: 22, height: 22, borderRadius: 11, backgroundColor: colors.white, ...shadow(1) },

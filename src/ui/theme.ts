@@ -15,8 +15,8 @@ export const colors = {
 
   ink: "#16181C",
   ink2: "#4A5058",
-  ink3: "#6A727C",
-  placeholder: "#8A9199",
+  ink3: "#5F6670",
+  placeholder: "#6A727C",
 
   // primary deep blue of biotriage (used for "我的记忆")
   moss: "#1A4D80",
@@ -29,6 +29,8 @@ export const colors = {
   indigo: "#B08D2F",
   indigoSoft: "#F7F3E8",
   indigoTint: "#FBF8F0",
+  /** Gold for small text on white (AA contrast); #B08D2F stays for icons and large numerals. */
+  goldInk: "#7A5E17",
 
   amber: "#8F7020",
   amberInk: "#5C4A12",
@@ -47,7 +49,7 @@ export const colors = {
   white: "#FFFFFF",
 };
 
-export const radius = { xs: 8, sm: 12, md: 16, lg: 22, xl: 28, pill: 999 };
+export const radius = { xs: 6, sm: 10, md: 12, lg: 14, xl: 20, pill: 999 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, xxxl: 40 };
 
@@ -57,13 +59,13 @@ const serifFamily = Platform.select({ ios: "Georgia", android: "serif", default:
 export const type = {
   display: { fontSize: 34, lineHeight: 42, fontWeight: "600", letterSpacing: -0.2, color: colors.ink, fontFamily: serifFamily } as TextStyle,
   hero: { fontSize: 34, lineHeight: 42, fontWeight: "600", letterSpacing: -0.2, color: colors.ink, fontFamily: serifFamily } as TextStyle,
-  title: { fontSize: 20, lineHeight: 26, fontWeight: "800", letterSpacing: -0.2, color: colors.ink } as TextStyle,
+  title: { fontSize: 20, lineHeight: 26, fontWeight: "600", letterSpacing: -0.2, color: colors.ink } as TextStyle,
   heading: { fontSize: 16, lineHeight: 22, fontWeight: "700", color: colors.ink } as TextStyle,
-  body: { fontSize: 15.5, lineHeight: 25, color: colors.ink } as TextStyle,
+  body: { fontSize: 15, lineHeight: 24, color: colors.ink } as TextStyle,
   callout: { fontSize: 14, lineHeight: 21, color: colors.ink2 } as TextStyle,
   small: { fontSize: 13, lineHeight: 19, color: colors.ink2 } as TextStyle,
   caption: { fontSize: 12, lineHeight: 17, color: colors.ink3 } as TextStyle,
-  overline: { fontSize: 11, lineHeight: 14, fontWeight: "700", letterSpacing: 1.4, color: colors.ink3 } as TextStyle,
+  overline: { fontSize: 12, lineHeight: 16, fontWeight: "600", letterSpacing: 0.5, color: colors.ink3 } as TextStyle,
   serif: { fontFamily: serifFamily } as TextStyle,
   mono: { fontSize: 12, fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "ui-monospace, Menlo, monospace" }), color: colors.ink2 } as TextStyle,
 };

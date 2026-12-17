@@ -10,7 +10,7 @@ import { radius } from "../theme.ts";
 export interface GalaxySelection { id: string; title: string; domain: string; year: number | null; }
 export interface GalaxyProps { height?: number; version?: string; onSelect?: (s: GalaxySelection | null) => void; }
 
-export default function Galaxy({ height = 420, version, onSelect }: GalaxyProps) {
+export default function Galaxy({ height = 320, version, onSelect }: GalaxyProps) {
   const html = useMemo(() => {
     const data = buildGalaxy(getCorpusDocs());
     const labels: Record<string, string> = {};

@@ -1,10 +1,11 @@
-// Metro-only module: bundles the 10 corpus JSONs (503 docs); an in-app updated snapshot can override them.
+// Metro-only module: bundles the 10 site corpus JSONs (503 docs) + the 15 Aella shards (29,998 docs);
+// an in-app updated snapshot overrides the bundled docs.
 import { RagIndex } from "../core/retrieval.ts";
 import type { CorpusDoc } from "../core/types.ts";
 
 declare const require: (id: string) => unknown;
 
-const BUNDLED_MODULES: unknown[] = [
+const SITE_MODULES: unknown[] = [
   require("../../assets/corpus/ai-drug-discovery.json"),
   require("../../assets/corpus/computational-genomics.json"),
   require("../../assets/corpus/databases-knowledge-graphs.json"),
@@ -17,9 +18,30 @@ const BUNDLED_MODULES: unknown[] = [
   require("../../assets/corpus/systems-biology.json"),
 ];
 
+// Aella extended corpus (core biomedical + nutrition subset), MIT-licensed data from LAION / Inference.net,
+// packed by haonL-7/bioTriage-data (aella/). Bundled offline; see THIRD_PARTY_NOTICES.md.
+const AELLA_MODULES: unknown[] = [
+  require("../../assets/aella/part-000.json"),
+  require("../../assets/aella/part-001.json"),
+  require("../../assets/aella/part-002.json"),
+  require("../../assets/aella/part-003.json"),
+  require("../../assets/aella/part-004.json"),
+  require("../../assets/aella/part-005.json"),
+  require("../../assets/aella/part-006.json"),
+  require("../../assets/aella/part-007.json"),
+  require("../../assets/aella/part-008.json"),
+  require("../../assets/aella/part-009.json"),
+  require("../../assets/aella/part-010.json"),
+  require("../../assets/aella/part-011.json"),
+  require("../../assets/aella/part-012.json"),
+  require("../../assets/aella/part-013.json"),
+  require("../../assets/aella/part-014.json"),
+];
+
 let cached: RagIndex | null = null;
 let snapshot: CorpusDoc[] | null = null;
 let snapshotAt: number | null = null;
+let bundledCache: CorpusDoc[] | null = null;
 
 function docsOf(mod: unknown): CorpusDoc[] {
   if (!mod || typeof mod !== "object") return [];
@@ -27,10 +49,15 @@ function docsOf(mod: unknown): CorpusDoc[] {
   return Array.isArray(documents) ? (documents as CorpusDoc[]) : [];
 }
 
-function bundledDocs(): CorpusDoc[] {
-  const out: CorpusDoc[] = [];
-  for (const mod of BUNDLED_MODULES) out.push(...docsOf(mod));
-  return out;
+/** The built-in corpus: 503 site papers + 29,998 Aella papers. Cached; do not mutate. */
+export function getBundledDocs(): CorpusDoc[] {
+  if (!bundledCache) {
+    const out: CorpusDoc[] = [];
+    for (const mod of SITE_MODULES) out.push(...docsOf(mod));
+    for (const mod of AELLA_MODULES) out.push(...docsOf(mod));
+    bundledCache = out;
+  }
+  return bundledCache;
 }
 
 /** Apply a fetched/merged corpus snapshot (null = go back to the bundled corpus). */
@@ -41,17 +68,17 @@ export function setCorpusSnapshot(docs: CorpusDoc[] | null, updatedAt: number | 
 }
 
 export function getCorpusDocs(): CorpusDoc[] {
-  return snapshot ?? bundledDocs();
+  return snapshot ?? getBundledDocs();
 }
 
 export function getCorpusStats(): { total: number; bundled: number; updated: boolean; updatedAt: number | null } {
-  const bundled = bundledDocs().length;
+  const bundled = getBundledDocs().length;
   return { total: snapshot ? snapshot.length : bundled, bundled, updated: snapshot !== null, updatedAt: snapshotAt };
 }
 
 /** Per-domain document counts (cheap: reads the bundled JSON / snapshot, does not build the index). */
 export function corpusDomainCounts(): { domain: string; count: number }[] {
-  const docs = snapshot ?? bundledDocs();
+  const docs = getCorpusDocs();
   const counts = new Map<string, number>();
   for (const d of docs) {
     const domain = String(d.domain ?? "other");
@@ -61,6 +88,6 @@ export function corpusDomainCounts(): { domain: string; count: number }[] {
 }
 
 export function getCorpusIndex(): RagIndex {
-  if (!cached) cached = new RagIndex(snapshot ?? bundledDocs());
+  if (!cached) cached = new RagIndex(snapshot ?? getBundledDocs());
   return cached;
 }

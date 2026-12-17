@@ -7,7 +7,6 @@ import type { MemoryDoc } from "../../core/memory.ts";
 import { corpusDomainCounts } from "../../data/corpus.ts";
 import { formatImportedAt } from "../../logic/importParser.ts";
 import { animateLayout, FadeIn, Notice, PressableScale, Segmented, Sheet, type IconName } from "../components.tsx";
-import { domainLabel } from "../format.ts";
 import Galaxy from "./Galaxy";
 import type { CorpusUpdate, MemoryLibrary } from "../hooks.ts";
 import { colors, radius, shadow, space, type } from "../theme.ts";
@@ -168,38 +167,19 @@ function MemoryPane({ library, onAsk }: { library: MemoryLibrary; onAsk: () => v
 
 function CorpusPane({ onAsk, corpus, onInteract }: { onAsk: () => void; corpus: CorpusUpdate; onInteract: (on: boolean) => void }) {
   const domains = useMemo(() => corpusDomainCounts(), [corpus.stats]);
-  const max = Math.max(1, ...domains.map((d) => d.count));
-  const [view, setView] = useState<"star" | "list">("star");
   return (
     <View>
       <View style={styles.corpusHero}>
         <Text style={styles.corpusNum}>{corpus.stats.total}</Text>
         <View style={{ flex: 1 }}>
-          <Text style={type.heading}>bioTriage 论文摘要</Text>
-          <Text style={type.caption}>随 App 内置 · {domains.length} 个领域 · 离线检索</Text>
+          <Text style={type.heading}>论文语料库</Text>
+          <Text style={type.caption}>内置 bioTriage + Aella 生物医学子集 · {domains.length} 个领域 · 离线检索</Text>
         </View>
       </View>
 
       <View style={{ marginTop: space.md }}>
-        <Segmented size="sm" items={[{ key: "star", label: "星图" }, { key: "list", label: "列表" }]} value={view} onChange={setView} />
+        <Galaxy version={corpus.stats.total + ":" + (corpus.stats.updatedAt ?? 0)} onInteractionChange={onInteract} />
       </View>
-      {view === "star" ? (
-        <View style={{ marginTop: space.sm }}>
-          <Galaxy version={corpus.stats.total + ":" + (corpus.stats.updatedAt ?? 0)} onInteractionChange={onInteract} />
-        </View>
-      ) : (
-        <View style={[styles.list, { paddingVertical: space.sm, marginTop: space.sm }]} accessible accessibilityLabel={"领域分布：" + domains.map((d) => domainLabel(d.domain) + " " + d.count + " 篇").join("，")}>
-          {domains.map((d) => (
-            <View key={d.domain} style={styles.barRow}>
-              <Text style={styles.barLabel} numberOfLines={1}>{domainLabel(d.domain)}</Text>
-              <View style={styles.barTrack}>
-                <View style={[styles.barFill, { width: `${(d.count / max) * 100}%` }]} />
-              </View>
-              <Text style={styles.barNum}>{d.count}</Text>
-            </View>
-          ))}
-        </View>
-      )}
 
       <View style={styles.updateBox}>
         <View style={styles.updateIcon}>
@@ -215,20 +195,6 @@ function CorpusPane({ onAsk, corpus, onInteract }: { onAsk: () => void; corpus: 
         </PressableScale>
       </View>
 
-      <View style={[styles.updateBox, { marginTop: space.sm }]}>
-        <View style={[styles.updateIcon, { backgroundColor: colors.indigoSoft }]}>
-          <Ionicons name="planet-outline" size={17} color={colors.indigo} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.updateTitle}>{corpus.aella ? "Aella 扩展语料（已安装 " + corpus.aella.total + " 篇）" : "Aella 扩展语料（约 3 万篇 · 33 MB）"}</Text>
-          <Text style={styles.updateMsg}>LAION / Inference.net 开放科学数据 · 核心生物医学 + 营养学子集 · 按需下载</Text>
-        </View>
-        <PressableScale onPress={() => void corpus.installAella()} disabled={corpus.aellaBusy} scaleTo={0.94} style={[styles.updateBtn, corpus.aellaBusy && { opacity: 0.7 }]} pressedStyle={{ backgroundColor: colors.indigoTint }} accessibilityRole="button" accessibilityLabel="下载 Aella 扩展语料" accessibilityState={{ busy: corpus.aellaBusy }}>
-          {corpus.aellaBusy ? <ActivityIndicator size="small" color={colors.indigo} style={{ transform: [{ scale: 0.75 }] }} /> : <Ionicons name="cloud-download-outline" size={14} color={colors.indigo} />}
-          <Text style={[styles.updateBtnText, { color: colors.indigo }]}>{corpus.aellaBusy ? "下载中" : corpus.aella ? "更新" : "下载"}</Text>
-        </PressableScale>
-      </View>
-
       <PressableScale onPress={onAsk} style={styles.cta} accessibilityRole="button" accessibilityLabel="在站点语料中提问">
         <Ionicons name="search" size={16} color={colors.white} />
         <Text style={styles.ctaText}>在站点语料中提问</Text>
@@ -239,11 +205,11 @@ function CorpusPane({ onAsk, corpus, onInteract }: { onAsk: () => void; corpus: 
 }
 
 const styles = StyleSheet.create({
-  drop: { flexDirection: "row", alignItems: "center", gap: 14, padding: space.lg, borderRadius: radius.lg, borderWidth: 1.5, borderStyle: "dashed", borderColor: colors.moss, backgroundColor: colors.paper },
+  drop: { flexDirection: "row", alignItems: "center", gap: 14, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.lineStrong, backgroundColor: colors.paper },
   dropIcon: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.moss, alignItems: "center", justifyContent: "center" },
-  dropTitle: { fontSize: 16, fontWeight: "800", color: colors.ink },
+  dropTitle: { fontSize: 16, fontWeight: "700", color: colors.ink },
   fmtRow: { flexDirection: "row", gap: 6, marginTop: 6 },
-  fmt: { ...type.mono, fontSize: 11.5, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.mossTint, color: colors.moss, overflow: "hidden" },
+  fmt: { ...type.mono, fontSize: 12, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6, backgroundColor: colors.mossTint, color: colors.moss, overflow: "hidden" },
   dropHint: { ...type.caption, marginTop: space.sm, marginHorizontal: 2 },
 
   listHead: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.xl, marginBottom: space.sm, paddingHorizontal: 2 },
@@ -259,7 +225,7 @@ const styles = StyleSheet.create({
   docRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   docIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.mossTint, alignItems: "center", justifyContent: "center" },
   docTitle: { fontSize: 14.5, lineHeight: 20, fontWeight: "700", color: colors.ink },
-  docMeta: { fontSize: 11.5, color: colors.ink3, marginTop: 2 },
+  docMeta: { fontSize: 12, color: colors.ink3, marginTop: 2 },
   docPreview: { fontSize: 12.5, lineHeight: 18, color: colors.ink2, marginTop: 6 },
   trash: { width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", marginRight: -6, marginTop: -4 },
   confirm: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 12, marginLeft: 44 },
@@ -279,7 +245,7 @@ const styles = StyleSheet.create({
   updateBox: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: space.md, paddingVertical: 13, paddingHorizontal: 14, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.paper },
   updateIcon: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.indigoSoft, alignItems: "center", justifyContent: "center" },
   updateTitle: { fontSize: 14, lineHeight: 19, fontWeight: "700", color: colors.ink },
-  updateMsg: { fontSize: 11.5, lineHeight: 16, color: colors.ink3, marginTop: 2 },
+  updateMsg: { fontSize: 12, lineHeight: 17, color: colors.ink3, marginTop: 2 },
   updateBtn: { flexDirection: "row", alignItems: "center", gap: 3, height: 30, paddingHorizontal: 12, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.mossSoft, backgroundColor: colors.paper },
   updateBtnText: { fontSize: 12.5, fontWeight: "700", color: colors.moss },
   barNum: { width: 26, textAlign: "right", fontSize: 12, fontWeight: "700", color: colors.ink },

@@ -1,74 +1,67 @@
-// Empty-thread state: biotriage starfield hero, library at a glance, suggested questions, positioning note.
+// Empty-thread state: white editorial hero, two hairline library tiles, suggested questions.
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { StyleSheet, Text, View } from "react-native";
-import { CORPUS_DOC_COUNT } from "../../constants.ts";
 import { FadeIn, PressableScale } from "../components.tsx";
-import { colors, radius, shadow, space, type } from "../theme.ts";
+import { colors, radius, space, type } from "../theme.ts";
 
 const SUGGESTIONS = ["单细胞去卷积有哪些方法？", "肠道菌群与 IBD 的关联证据", "CRISPR 脱靶效应如何评估", "蛋白质结构预测的最新进展"];
-const STARS: { top: number; left: number; s: number; o: number }[] = [
-  { top: 22, left: 28, s: 2, o: 0.7 }, { top: 46, left: 132, s: 1.5, o: 0.5 }, { top: 64, left: 86, s: 2, o: 0.6 },
-  { top: 26, left: 232, s: 1.5, o: 0.55 }, { top: 92, left: 318, s: 2, o: 0.7 }, { top: 40, left: 356, s: 1.5, o: 0.5 },
-  { top: 110, left: 168, s: 1.5, o: 0.45 }, { top: 14, left: 300, s: 1.5, o: 0.5 }, { top: 78, left: 246, s: 1, o: 0.5 },
-];
 
 interface Props {
   memoryCount: number;
   memoryLoaded: boolean;
+  corpusCount: number;
   onAsk: (q: string) => void;
   onOpenLibrary: (tab: "memory" | "corpus") => void;
 }
 
-export default function Welcome({ memoryCount, memoryLoaded, onAsk, onOpenLibrary }: Props) {
+export default function Welcome({ memoryCount, memoryLoaded, corpusCount, onAsk, onOpenLibrary }: Props) {
   return (
     <View style={styles.wrap}>
       <FadeIn>
-        <LinearGradient colors={["#050e19", "#0b2037", "#112f50", "#1a4971"]} start={{ x: 0, y: 0 }} end={{ x: 0, y: 1 }} style={styles.heroBand}>
-          {STARS.map((st, i) => (
-            <View key={i} pointerEvents="none" style={{ position: "absolute", top: st.top, left: st.left, width: st.s, height: st.s, borderRadius: st.s, backgroundColor: "#FFFFFF", opacity: st.o }} />
-          ))}
-          <Text style={styles.eyebrow}>ON-DEVICE · OFFLINE · CITED</Text>
-          <Text style={styles.heroTitle} accessibilityRole="header">
-            问问你的{"\n"}<Text style={{ color: "#C9A24A" }}>文献记忆</Text>
-          </Text>
-          <Text style={styles.heroLede}>在手机本地检索你导入的笔记和内置的 bioTriage 论文摘要。每个回答都附上原文出处，不联网、不上传。</Text>
-        </LinearGradient>
+        <Text style={styles.heroTitle} accessibilityRole="header">
+          问问你的{"\n"}<Text style={{ color: colors.moss }}>文献记忆</Text>
+        </Text>
+        <Text style={styles.heroLede}>在手机本地检索你导入的笔记和内置的 bioTriage 与 Aella 论文摘要。每个回答都附上原文出处。</Text>
+        <View style={styles.heroMeta}>
+          <Ionicons name="phone-portrait-outline" size={13} color={colors.ink3} />
+          <Text style={styles.heroMetaText}>本地 · 离线 · 附出处</Text>
+        </View>
+        <View style={styles.rule} />
       </FadeIn>
 
       <FadeIn delay={70} style={styles.tiles}>
         <PressableScale
           wrapStyle={styles.tileWrap}
-          style={styles.tileShadow}
           onPress={() => onOpenLibrary("memory")}
+          scaleTo={0.985}
           accessibilityRole="button"
           accessibilityLabel={memoryLoaded ? "我的记忆，" + memoryCount + " 条资料，打开管理" : "我的记忆，正在读取"}
         >
-          <LinearGradient colors={[colors.mossDeep, colors.moss]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tile}>
+          <View style={styles.tile}>
+            <View style={[styles.tileBar, { backgroundColor: colors.moss }]} />
             <View style={styles.tileTop}>
-              <Ionicons name="journal-outline" size={16} color={colors.lime} />
-              <Ionicons name="add-circle" size={20} color="rgba(255,255,255,0.7)" />
+              <Text style={styles.tileLabel}>我的记忆</Text>
+              <Ionicons name="add-circle-outline" size={18} color={colors.ink3} />
             </View>
             <Text style={styles.tileNum}>{memoryLoaded ? memoryCount : "–"}</Text>
-            <Text style={styles.tileLabel}>我的记忆</Text>
             <Text style={styles.tileSub}>{memoryCount > 0 ? "条资料 · 仅存本机" : "导入笔记开始"}</Text>
-          </LinearGradient>
+          </View>
         </PressableScale>
         <PressableScale
           wrapStyle={styles.tileWrap}
-          style={styles.tileShadow}
           onPress={() => onOpenLibrary("corpus")}
+          scaleTo={0.985}
           accessibilityRole="button"
-          accessibilityLabel={"站点语料，内置 " + CORPUS_DOC_COUNT + " 篇 bioTriage 论文摘要"}
+          accessibilityLabel={"论文语料库，内置 " + corpusCount + " 篇论文摘要"}
         >
-          <View style={[styles.tile, styles.tileLight]}>
+          <View style={styles.tile}>
+            <View style={[styles.tileBar, { backgroundColor: colors.indigo }]} />
             <View style={styles.tileTop}>
-              <Ionicons name="library" size={16} color={colors.indigo} />
-              <Ionicons name="chevron-forward-circle" size={20} color={colors.indigo} />
+              <Text style={styles.tileLabel}>论文语料库</Text>
+              <Ionicons name="library-outline" size={18} color={colors.ink3} />
             </View>
-            <Text style={[styles.tileNum, { color: colors.ink }]}>{CORPUS_DOC_COUNT}</Text>
-            <Text style={[styles.tileLabel, { color: colors.ink }]}>站点语料</Text>
-            <Text style={[styles.tileSub, { color: colors.ink3 }]}>篇论文摘要 · 内置</Text>
+            <Text style={styles.tileNum}>{corpusCount.toLocaleString("en-US")}</Text>
+            <Text style={styles.tileSub}>篇论文摘要 · 内置</Text>
           </View>
         </PressableScale>
       </FadeIn>
@@ -92,32 +85,30 @@ export default function Welcome({ memoryCount, memoryLoaded, onAsk, onOpenLibrar
           ))}
         </View>
       </FadeIn>
-
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingTop: space.md },
-  heroBand: { marginHorizontal: -space.xl, borderRadius: radius.xl, paddingHorizontal: space.xl, paddingTop: space.xxl, paddingBottom: space.xxl, overflow: "hidden" },
-  eyebrow: { fontSize: 10.5, lineHeight: 14, fontWeight: "700", letterSpacing: 1.6, color: "rgba(255,255,255,0.62)" },
-  heroTitle: { fontSize: 34, lineHeight: 42, fontWeight: "600", letterSpacing: -0.2, color: "#FFFFFF", marginTop: space.md, fontFamily: type.serif.fontFamily },
-  heroLede: { fontSize: 14, lineHeight: 22, color: "rgba(255,255,255,0.78)", marginTop: space.md, maxWidth: 520 },
+  wrap: { paddingTop: space.lg },
+  heroTitle: { fontSize: 34, lineHeight: 42, fontWeight: "600", letterSpacing: -0.2, color: colors.ink, fontFamily: type.serif.fontFamily },
+  heroLede: { fontSize: 15, lineHeight: 23, color: colors.ink2, marginTop: space.md, maxWidth: 520 },
+  heroMeta: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 14 },
+  heroMetaText: { fontSize: 13, fontWeight: "600", color: colors.ink2 },
+  rule: { height: 1, backgroundColor: colors.line, marginTop: space.lg },
 
-  tiles: { flexDirection: "row", gap: space.md, marginTop: space.xxl },
+  tiles: { flexDirection: "row", gap: space.md, marginTop: space.lg },
   tileWrap: { flex: 1 },
-  tileShadow: { borderRadius: radius.lg, ...shadow(2) },
-  tile: { borderRadius: radius.lg, padding: space.lg, minHeight: 148, overflow: "hidden" },
-  tileLight: { backgroundColor: colors.indigoSoft, borderWidth: 1, borderColor: "#E7DCC0" },
-  tileTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: space.lg },
-  tileNum: { fontSize: 34, lineHeight: 38, fontWeight: "800", letterSpacing: -1, color: colors.white },
-  tileLabel: { fontSize: 15, fontWeight: "800", color: colors.white, marginTop: 4 },
-  tileSub: { fontSize: 12, color: "rgba(255,255,255,0.72)", marginTop: 2 },
+  tile: { backgroundColor: colors.paper, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space.lg, minHeight: 132 },
+  tileBar: { position: "absolute", left: 0, top: 14, bottom: 14, width: 3, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
+  tileTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  tileLabel: { fontSize: 13, fontWeight: "600", color: colors.ink2 },
+  tileNum: { fontSize: 34, lineHeight: 40, fontWeight: "600", color: colors.ink, fontFamily: type.serif.fontFamily, marginTop: space.md },
+  tileSub: { fontSize: 12, color: colors.ink3, marginTop: 2 },
 
   section: { marginTop: space.xxl, marginBottom: space.sm, marginLeft: 2 },
   list: { backgroundColor: colors.paper, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: "hidden" },
   sugg: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 15 },
   suggDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.lineStrong },
   suggText: { flex: 1, fontSize: 15, color: colors.ink, fontWeight: "500" },
-
 });

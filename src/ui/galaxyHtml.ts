@@ -1,68 +1,295 @@
 // Self-contained canvas viewer for the galaxy (adapted from aella-data-explorer's 3D scatter galaxy, MIT).
-// Each domain is a separate tilted 3D galaxy on a ring; drag to orbit, wheel/pinch to zoom, tap a star or a galaxy.
+// Visual/interaction spec by Claude (design advice only); implemented here. One tilted 3D spiral galaxy per domain.
 import type { GalaxyData } from "./galaxy.ts";
 
-export interface GalaxyHtmlInput extends GalaxyData {
-  labels: Record<string, string>;
-}
+export interface GalaxyHtmlInput extends GalaxyData { labels: Record<string, string>; }
+
+const SCRIPT = `var DATA = __DATA__;
+(function(){
+  var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+  var tip=document.getElementById('tip'), tipTitle=document.getElementById('tipTitle'), tipMeta=document.getElementById('tipMeta'), tipBar=document.getElementById('tipBar');
+  var crumb=document.getElementById('crumb'), crumbBack=document.getElementById('crumbBack'), crumbName=document.getElementById('crumbName');
+  var hud=document.getElementById('hud'), hint=document.getElementById('hint');
+  var W=0,H=0,dpr=1, baseScale=1, maxR=1, bg=null;
+  var CAM=900;
+  var cam={rotX:-0.62, rotY:0.5, zoom:1, tx:0, ty:0, tz:0};
+  var tween=null, focus=-1, selected=null, pulseT0=0;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var pts=DATA.points, cls=DATA.clusters, labels=DATA.labels||{}, total=DATA.total||pts.length;
+  var projected=new Array(pts.length);
+  var dirty=true, lastDraw=0, lastInput=Date.now(), hintGone=false, dragging=false;
+  var spin=reduce?0:0.035, lastTs=0;
+  var seed=1234567; function rnd(){ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }
+  function pad(n){ return String(Math.round(n)).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ','); }
+  function hyp(p){ return Math.sqrt(p.x*p.x+p.y*p.y+p.z*p.z); }
+  function rgb(hex){ var m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex); if(!m) return [200,210,220]; return [parseInt(m[1],16),parseInt(m[2],16),parseInt(m[3],16)]; }
+  function rgba(hex,a){ var c=rgb(hex); return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'; }
+  function pickColor(col){ if(col.charAt(0)==='#') return col; var c=document.createElement('canvas'); c.width=c.height=1; var g=c.getContext('2d'); g.fillStyle=col; g.fillRect(0,0,1,1); var d=g.getImageData(0,0,1,1).data; return '#'+[d[0],d[1],d[2]].map(function(v){return ('0'+v.toString(16)).slice(-2);}).join(''); }
+  for (var i=0;i<pts.length;i++){ var r=hyp(pts[i]); if(r>maxR) maxR=r; pts[i].ph=rnd()*6.283; pts[i].pd=2600+rnd()*2200; }
+  for (var c0=0;c0<cls.length;c0++){ var r2=Math.sqrt(cls[c0].cx*cls[c0].cx+cls[c0].cy*cls[c0].cy+cls[c0].cz*cls[c0].cz)+cls[c0].radius; if(r2>maxR) maxR=r2; }
+
+  // ---------- sprites (32px glow per galaxy × tier; additive blending, no per-frame sort) ----------
+  var sprites={};
+  function spriteFor(ci, tier){
+    var key=ci+'|'+tier; if(sprites[key]) return sprites[key];
+    var col = tier===2 ? cls[ci].core : cls[ci].color;
+    var c=document.createElement('canvas'); c.width=c.height=32; var g=c.getContext('2d');
+    var cc=rgb(pickColor(col));
+    var gr=g.createRadialGradient(16,16,0,16,16,16);
+    gr.addColorStop(0,'rgba('+cc[0]+','+cc[1]+','+cc[2]+',1)');
+    gr.addColorStop(0.25,'rgba('+cc[0]+','+cc[1]+','+cc[2]+',0.45)');
+    gr.addColorStop(0.5,'rgba('+cc[0]+','+cc[1]+','+cc[2]+',0.10)');
+    gr.addColorStop(1,'rgba('+cc[0]+','+cc[1]+','+cc[2]+',0)');
+    g.fillStyle=gr; g.fillRect(0,0,32,32);
+    sprites[key]=c; return c;
+  }
+
+  // ---------- background (offscreen, cached until resize) ----------
+  function buildBg(){
+    bg=document.createElement('canvas'); bg.width=Math.max(1,Math.floor(W*dpr)); bg.height=Math.max(1,Math.floor(H*dpr));
+    var g=bg.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+    var R=0.75*Math.max(W,H);
+    var rg=g.createRadialGradient(W*0.5,H*0.45,0,W*0.5,H*0.45,R);
+    rg.addColorStop(0,'#0B1D36'); rg.addColorStop(0.6,'#07121F'); rg.addColorStop(1,'#03080F');
+    g.fillStyle=rg; g.fillRect(0,0,W,H);
+    g.globalCompositeOperation='screen';
+    var neb=[[0.22,0.28,0.55,'#1A4D80',0.10],[0.78,0.62,0.48,'#1A4D80',0.10],[0.55,0.85,0.38,'#B08D2F',0.035]];
+    for (var k=0;k<neb.length;k++){ var n=neb[k], x=n[0]*W, y=n[1]*H, rr=n[2]*Math.max(W,H); var ng=g.createRadialGradient(x,y,0,x,y,rr); ng.addColorStop(0,rgba(n[3],n[4])); ng.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle=ng; g.fillRect(0,0,W,H); }
+    g.globalCompositeOperation='source-over';
+    var dn=Math.round(W*H/1000*0.9); var s2=98765; function r2(){ s2=(s2*1664525+1013904223)>>>0; return s2/4294967296; }
+    for (var d=0;d<dn;d++){ var x2=r2()*W, y2=r2()*H, rad=0.3+r2()*0.5, a=0.15+r2()*0.4; g.fillStyle=r2()<0.05? rgba('#F3DC8C',a) : rgba('#C9D6E6',a); g.beginPath(); g.arc(x2,y2,rad,0,6.2832); g.fill(); }
+    var vg=g.createRadialGradient(W*0.5,H*0.5,Math.min(W,H)*0.55,W*0.5,H*0.5,Math.max(W,H)*0.75);
+    vg.addColorStop(0,'rgba(2,6,12,0)'); vg.addColorStop(1,'rgba(2,6,12,0.55)'); g.fillStyle=vg; g.fillRect(0,0,W,H);
+  }
+
+  // ---------- camera ----------
+  function resize(){ var b=document.getElementById('wrap').getBoundingClientRect(); W=b.width; H=b.height; dpr=Math.min(2, window.devicePixelRatio||1); cv.width=Math.max(1,Math.floor(W*dpr)); cv.height=Math.max(1,Math.floor(H*dpr)); baseScale=Math.min(W,H)/(2.05*maxR); buildBg(); dirty=true; }
+  function rotCam(x,y,z){ var cy=Math.cos(cam.rotY), sy=Math.sin(cam.rotY), cx=Math.cos(cam.rotX), sx=Math.sin(cam.rotX); var x1=x*cy+z*sy, z1=-x*sy+z*cy; var y1=y*cx-z1*sx, z2=y*sx+z1*cx; return {x:x1,y:y1,z:z2}; }
+  function project(p){ var px=(p.x!==undefined?p.x:p.cx), py=(p.x!==undefined?p.y:p.cy), pz=(p.x!==undefined?p.z:p.cz); var v=rotCam(px-cam.tx,py-cam.ty,pz-cam.tz); var f=CAM/Math.max(160, CAM+v.z); var s=baseScale*cam.zoom; return {sx:W/2+v.x*s*f, sy:H/2+v.y*s*f, f:f, z:v.z}; }
+  function basis(cl){
+    var cz=Math.cos(cl.tiltZ), sz=Math.sin(cl.tiltZ), cx=Math.cos(cl.tiltX), sx=Math.sin(cl.tiltX);
+    var u=rotCam(cz, sz*cx, sz*sx), v=rotCam(-sz, cz*cx, cz*sx);
+    var C=project(cl); var s=baseScale*cam.zoom*C.f;
+    return {a:u.x*s, b:u.y*s, c:v.x*s, d:v.y*s, e:C.sx, ff:C.sy, f:C.f, u:u, v:v};
+  }
+  function normalOf(cl){
+    var cz=Math.cos(cl.tiltZ), sz=Math.sin(cl.tiltZ), cx=Math.cos(cl.tiltX), sx=Math.sin(cl.tiltX);
+    var ux=cz, uy=sz*cx, uz=sz*sx, vx=-sz, vy=cz*cx, vz=cz*sx;
+    return [uy*vz-uz*vy, uz*vx-ux*vz, ux*vy-uy*vx];
+  }
+  function easeInOutCubic(t){ return t<0.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; }
+  function startTween(to, dur, dip, onDone){
+    var from={rotX:cam.rotX, rotY:cam.rotY, zoom:cam.zoom, tx:cam.tx, ty:cam.ty, tz:cam.tz};
+    tween={t0:performance.now(), dur:dur, from:from, to:to, dip:dip||0, onDone:onDone||null};
+    dirty=true;
+  }
+  function applyTween(now){
+    if(!tween) return;
+    var t=Math.min(1, (now-tween.t0)/tween.dur), e=easeInOutCubic(t), f=tween.from, to=tween.to;
+    cam.rotX=f.rotX+(to.rotX-f.rotX)*e; cam.rotY=f.rotY+(to.rotY-f.rotY)*e;
+    cam.zoom=f.zoom+(to.zoom-f.zoom)*e + tween.dip*Math.sin(Math.PI*e);
+    cam.tx=f.tx+(to.tx-f.tx)*e; cam.ty=f.ty+(to.ty-f.ty)*e; cam.tz=f.tz+(to.tz-f.tz)*e;
+    dirty=true;
+    if(t>=1){ var done=tween.onDone; tween=null; if(done) done(); }
+  }
+  function zoomFor(cl){ return Math.min(9, Math.max(1.2, 0.40*Math.min(W,H)/(cl.radius*baseScale))); }
+  function faceOnTarget(cl, prevFocus){
+    var n=normalOf(cl);
+    var ry=Math.atan2(-n[0], n[2]);
+    while(ry-cam.rotY>Math.PI) ry-=2*Math.PI; while(ry-cam.rotY<-Math.PI) ry+=2*Math.PI;
+    var z1=-n[0]*Math.sin(ry)+n[2]*Math.cos(ry);
+    var rx=Math.atan2(n[1], z1)-Math.PI/6;
+    var zoom=zoomFor(cl); var z0=cam.zoom;
+    var dip = prevFocus>=0 ? -Math.min(z0, zoom)*0.3 : 0;
+    var dur=Math.round(Math.min(900, Math.max(600, 550+180*Math.log2(Math.max(1.01, zoom/Math.max(0.4,z0))))));
+    if(reduce){ dur=160; }
+    return {to:{rotX:rx, rotY:ry, zoom:zoom, tx:cl.cx, ty:cl.cy, tz:cl.cz}, dur:dur, dip:reduce?0:dip};
+  }
+  function focusGalaxy(c, thenFly){
+    var prev=focus;
+    if(prev===c && thenFly==null){ unfocus(); return; }
+    focus=c; selected=null; pulseT0=0; hideTip();
+    var cl=cls[c]; var tg=faceOnTarget(cl, prev);
+    crumb.style.display='flex'; crumbName.textContent='· '+(labels[cl.domain]||cl.domain)+' '+pad(cl.count)+' 篇';
+    hud.textContent=(labels[cl.domain]||cl.domain)+' · '+pad(cl.count)+' 篇';
+    startTween(tg.to, tg.dur, tg.dip, thenFly!=null ? function(){ flyToStar(thenFly); } : null);
+  }
+  function flyToStar(idx){
+    var p=pts[idx]; var cl=cls[p.c];
+    var to={rotX:cam.rotX, rotY:cam.rotY, zoom:Math.min(12, zoomFor(cl)*1.25), tx:p.x, ty:p.y, tz:p.z};
+    startTween(to, reduce?160:700, 0, function(){ selected=idx; pulseT0=performance.now(); showTip(p); dirty=true; });
+  }
+  function unfocus(){ focus=-1; selected=null; hideTip(); crumb.style.display='none'; hud.textContent=pad(total)+' 篇 · '+cls.length+' 个星系';
+    startTween({rotX:-0.62, rotY:cam.rotY, zoom:1, tx:0, ty:0, tz:0}, reduce?160:700, 0, null);
+  }
+
+  // ---------- drawing ----------
+  var labelBoxes=[];
+  function draw(ts){
+    if(!bg) return;
+    ctx.setTransform(1,0,0,1,0,0); ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1; ctx.drawImage(bg,0,0);
+    ctx.setTransform(dpr,0,0,dpr,0,0); ctx.imageSmoothingEnabled=true;
+    ctx.globalCompositeOperation='lighter';
+    for (var c=0;c<cls.length;c++){
+      var cl=cls[c]; var b=basis(cl); var R=cl.radius; var dimg=(focus>=0 && focus!==c)?0.25:1;
+      ctx.setTransform(dpr*b.a, dpr*b.b, dpr*b.c, dpr*b.d, dpr*b.e, dpr*b.ff);
+      var g1=ctx.createRadialGradient(0,0,0,0,0,1.35*R); g1.addColorStop(0, rgba(cl.color, 0.07*dimg)); g1.addColorStop(1, rgba(cl.color, 0));
+      ctx.fillStyle=g1; ctx.beginPath(); ctx.arc(0,0,1.35*R,0,6.2832); ctx.fill();
+      var g2=ctx.createRadialGradient(0,0,0,0,0,0.85*R); g2.addColorStop(0, rgba(cl.color, 0.16*dimg)); g2.addColorStop(0.5, rgba(cl.color, 0.08*dimg)); g2.addColorStop(1, rgba(cl.color, 0));
+      ctx.fillStyle=g2; ctx.beginPath(); ctx.arc(0,0,0.85*R,0,6.2832); ctx.fill();
+      if(focus===c){
+        var kpx=Math.max(1e-6, baseScale*cam.zoom*b.f);
+        ctx.strokeStyle='rgba(243,220,140,0.22)'; ctx.lineWidth=1.1/kpx;
+        ctx.beginPath(); ctx.arc(0,0,1.15*R,0,6.2832); ctx.stroke();
+      }
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+      var sr=0.22*R*Math.sqrt(b.a*b.a+b.b*b.b+b.c*b.c+b.d*b.d)*0.85;
+      if(sr>0.5 && sr<600){
+        var g3=ctx.createRadialGradient(b.e,b.ff,0,b.e,b.ff,sr);
+        var bA=(focus===c?1.1:1)*dimg;
+        g3.addColorStop(0,'rgba(255,244,220,'+(0.7*bA)+')'); g3.addColorStop(0.18, rgba(cl.core, 0.6*bA)); g3.addColorStop(0.55, rgba(cl.color, 0.18*bA)); g3.addColorStop(1, rgba(cl.color, 0));
+        ctx.fillStyle=g3; ctx.beginPath(); ctx.arc(b.e,b.ff,sr,0,6.2832); ctx.fill();
+      }
+    }
+    // stars (additive, unsorted)
+    var s=baseScale*cam.zoom;
+    var cy=Math.cos(cam.rotY), sy=Math.sin(cam.rotY), cx=Math.cos(cam.rotX), sx=Math.sin(cam.rotX);
+    var tsec=(ts||0)/1000;
+    for (var i=0;i<pts.length;i++){
+      var p=pts[i];
+      var x=p.x-cam.tx, y=p.y-cam.ty, z=p.z-cam.tz;
+      var x1=x*cy+z*sy, z1=-x*sy+z*cy; var y1=y*cx-z1*sx, z2=y*sx+z1*cx;
+      var f=CAM/Math.max(160, CAM+z2); var sc=s*f;
+      var X=W/2+x1*sc, Y=H/2+y1*sc;
+      projected[i]={sx:X, sy:Y, f:f, z:z2};
+      if(X<-20||X>W+20||Y<-20||Y>H+20) continue;
+      var dim2=(focus>=0 && p.c!==focus)?0.15:1;
+      var tier=p.d ? 0 : (p.m|0);
+      var base = tier===0? 5.5 : tier===1? 8.5 : 12.0;
+      var sz=base*Math.pow(Math.max(0.6,Math.min(1.6,f)),0.8);
+      var alpha=(p.d?0.35:tier===0?0.45:tier===1?0.65:0.85) * Math.max(0.35, Math.min(1, 0.45+0.55*f)) * dim2;
+      if(!p.d && tier===2 && !reduce){ alpha *= 1-0.18*(0.5+0.5*Math.sin(tsec*6.283/p.pd*1000+p.ph)); }
+      ctx.globalAlpha=Math.max(0,Math.min(1,alpha));
+      ctx.drawImage(spriteFor(p.c, tier), X-sz/2, Y-sz/2, sz, sz);
+    }
+    ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
+    if(selected!=null && projected[selected]){
+      var sp=projected[selected]; var tt=reduce?1:Math.min(1,(ts-pulseT0)/1200);
+      var rad=tt<1? 14-8*(1-Math.pow(1-tt,3)) : 7; var aS=tt<1?0.9:0.75;
+      ctx.strokeStyle='rgba(243,220,140,'+aS+')'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(sp.sx,sp.sy,rad,0,6.2832); ctx.stroke();
+      if(tt>=0.99){ ctx.strokeStyle='rgba(243,220,140,0.55)'; ctx.lineWidth=1;
+        ctx.beginPath(); ctx.moveTo(sp.sx-13,sp.sy); ctx.lineTo(sp.sx-10,sp.sy); ctx.moveTo(sp.sx+10,sp.sy); ctx.lineTo(sp.sx+13,sp.sy); ctx.moveTo(sp.sx,sp.sy-13); ctx.lineTo(sp.sx,sp.sy-10); ctx.moveTo(sp.sx,sp.sy+10); ctx.lineTo(sp.sx,sp.sy+13); ctx.stroke(); }
+    }
+    drawLabels();
+  }
+  function drawLabels(){
+    labelBoxes=[];
+    var arr=cls.map(function(cl,i){ var C=project(cl); return {i:i, C:C, cl:cl}; }).sort(function(a,b){ return b.C.f-a.C.f; });
+    ctx.textAlign='center'; ctx.textBaseline='alphabetic'; ctx.globalCompositeOperation='source-over';
+    for (var k=0;k<arr.length;k++){
+      var it=arr[k], cl=it.cl, C=it.C, c=it.i;
+      if(focus===c) continue;
+      var b=basis(cl); var half=Math.sqrt(b.b*b.b+b.d*b.d)*1.35*cl.radius;
+      var lx=C.sx, ly=C.sy+half+22;
+      if(ly>H-18 || lx<40 || lx>W-40) continue;
+      var dim=(focus>=0)?0.22:1;
+      var fs=12*Math.max(0.9, Math.min(1.1, 0.85+0.15*C.f));
+      var name=labels[cl.domain]||cl.domain;
+      ctx.font='600 '+fs+'px -apple-system,"PingFang SC","Noto Sans SC",sans-serif';
+      var wName=ctx.measureText(name).width;
+      var countTxt=pad(cl.count)+' 篇';
+      ctx.font='500 12px Georgia,serif';
+      var wCount=ctx.measureText(countTxt).width;
+      var box={x:lx-Math.max(wName,wCount)/2-3, y:ly-fs-2, w:Math.max(wName,wCount)+6, h:fs+16};
+      var collide=false;
+      for (var q=0;q<labelBoxes.length;q++){ var o=labelBoxes[q]; if(box.x<o.x+o.w+4 && o.x<box.x+box.w+4 && box.y<o.y+o.h+4 && o.y<box.y+box.h+4){ collide=true; break; } }
+      if(collide) continue;
+      labelBoxes.push(box);
+      ctx.globalAlpha=dim; ctx.lineJoin='round'; ctx.lineWidth=2; ctx.strokeStyle='rgba(3,8,15,0.55)';
+      ctx.font='600 '+fs+'px -apple-system,"PingFang SC","Noto Sans SC",sans-serif';
+      ctx.strokeText(name, lx, ly); ctx.fillStyle='#E6ECF4'; ctx.fillText(name, lx, ly);
+      if(focus<0){ ctx.font='500 12px Georgia,serif'; ctx.strokeText(countTxt, lx, ly+13); ctx.fillStyle='rgba(217,190,106,0.85)'; ctx.fillText(countTxt, lx, ly+13); }
+      ctx.globalAlpha=1;
+    }
+  }
+
+  // ---------- tick ----------
+  function tick(ts){
+    if(!document.hidden){
+      if(tween) applyTween(ts);
+      var idle=Date.now()-lastInput;
+      var autoSpin = !reduce && !dragging && focus<0 && idle<90000;
+      var fast = !!tween || dragging;
+      if(autoSpin && ts-lastDraw > (fast? 0 : 33)){ cam.rotY += spin*Math.min(0.1, (ts-lastDraw)/1000); dirty=true; }
+      if(!hintGone && Date.now()-lastInput>5000 && focus<0 && selected==null){ hintGone=true; hint.style.opacity='0'; }
+      if(dirty || tween || dragging){ draw(ts); lastDraw=ts; dirty=false; }
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // ---------- hit testing ----------
+  function pickStar(mx,my){
+    var best=-1, bd=focus>=0? 22 : 16, bz=1e9, bm=-1;
+    for (var i=0;i<pts.length;i++){ if(pts[i].d) continue; var o=projected[i]; if(!o) continue; var d=Math.hypot(o.sx-mx,o.sy-my); if(d<bd){ if(d<bd-4 || pts[i].m>bm || o.z<bz){ bd=d; bz=o.z; bm=pts[i].m; best=i; } } }
+    return best;
+  }
+  function pickGalaxy(mx,my){
+    var best=-1, bd=1e9;
+    for (var c=0;c<cls.length;c++){ var cl=cls[c]; var b=basis(cl); var det=b.a*b.d-b.b*b.c; if(Math.abs(det)<1e-9) continue;
+      var dx=mx-b.e, dy=my-b.ff; var lx=(b.d*dx-b.b*dy)/det, ly=(-b.c*dx+b.a*dy)/det; var rr=Math.hypot(lx,ly);
+      var hit=rr<=1.1*cl.radius; if(!hit && Math.hypot(dx,dy)<=28) hit=true;
+      if(hit && rr<bd){ bd=rr; best=c; } }
+    return best;
+  }
+
+  // ---------- tip / interactions ----------
+  function esc(s){ return String(s).replace(/[&<>]/g, function(ch){ return ch==='&'?'&amp;':ch==='<'?'&lt;':'&gt;'; }); }
+  function showTip(p){ tipBar.style.background=cls[p.c].color; tipTitle.textContent=p.t; tipMeta.textContent=(labels[cls[p.c].domain]||cls[p.c].domain)+(p.yr? ' · '+p.yr : ''); tip.style.display='block'; requestAnimationFrame(function(){ tip.style.opacity='1'; tip.style.transform='translateY(0)'; }); }
+  function hideTip(){ tip.style.opacity='0'; tip.style.transform='translateY(8px)'; tip.style.display='none'; }
+  function emit(o){ try{ if(window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(o)); else if(window.parent&&window.parent!==window) window.parent.postMessage(o,'*'); }catch(e){} }
+  function select(idx){ if(idx==null){ selected=null; hideTip(); dirty=true; emit({type:'select', id:null}); return; } selected=idx; pulseT0=performance.now(); var p=pts[idx]; showTip(p); dirty=true; emit({type:'select', id:p.i, title:p.t, domain:cls[p.c].domain, year:p.yr||null}); }
+  var pointers={}, drag=null, pinch=null, moved=0, down=false, lastTap=0;
+  function firstPointer(){ var k=Object.keys(pointers); return k.length? pointers[k[0]] : null; }
+  cv.addEventListener('pointerdown', function(e){ pointers[e.pointerId]={x:e.clientX,y:e.clientY}; try{cv.setPointerCapture(e.pointerId);}catch(_){ } lastInput=Date.now(); if(!down){ down=true; emit({type:'drag', on:true}); } moved=0; if(Object.keys(pointers).length===1){ drag={x:e.clientX,y:e.clientY}; } else { var a=pointers[Object.keys(pointers)[0]], b=pointers[Object.keys(pointers)[1]]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}; drag=null; } });
+  cv.addEventListener('pointermove', function(e){ if(!pointers[e.pointerId]) return; pointers[e.pointerId]={x:e.clientX,y:e.clientY}; lastInput=Date.now(); if(pinch){ var ids=Object.keys(pointers); if(ids.length<2) return; var a=pointers[ids[0]], b=pointers[ids[1]]; var d=Math.hypot(a.x-b.x,a.y-b.y); cam.zoom=Math.max(0.5, Math.min(12, cam.zoom*(d/Math.max(1,pinch.d)))); pinch.d=d; dirty=true; return; } if(drag){ var dx=e.clientX-drag.x, dy=e.clientY-drag.y; moved+=Math.abs(dx)+Math.abs(dy); cam.rotY+=dx*0.008; cam.rotX=Math.max(-1.45, Math.min(1.45, cam.rotX+dy*0.008)); drag={x:e.clientX,y:e.clientY}; dirty=true; } });
+  function up(e){ delete pointers[e.pointerId]; if(pinch && Object.keys(pointers).length<2){ pinch=null; var p=firstPointer(); drag=p? {x:p.x,y:p.y} : null; if(Object.keys(pointers).length===0){ down=false; emit({type:'drag', on:false}); } return; } if(Object.keys(pointers).length===0){ if(down){ down=false; emit({type:'drag', on:false}); } if(drag && moved<8){ var b=cv.getBoundingClientRect(); var mx=e.clientX-b.left, my=e.clientY-b.top; var st=pickStar(mx,my); if(st>=0){ select(st); drag=null; return; } var gc=pickGalaxy(mx,my); var now=Date.now(); var dbl=now-lastTap<300; lastTap=now; if(gc>=0){ focusGalaxy(gc); } else { if(dbl && focus>=0) unfocus(); else if(selected!=null) select(null); else if(focus>=0) unfocus(); } } drag=null; } }
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('dblclick', function(){ if(focus>=0) unfocus(); });
+  cv.addEventListener('wheel', function(e){ e.preventDefault(); lastInput=Date.now(); cam.zoom=Math.max(0.5, Math.min(12, cam.zoom*Math.exp(-e.deltaY*0.0012))); dirty=true; }, {passive:false});
+  crumbBack.addEventListener('click', function(){ if(focus>=0) unfocus(); });
+  window.addEventListener('resize', function(){ resize(); });
+  window.__galaxy={ fly: function(p){ if(!p) return; var idx=-1; for (var i=0;i<pts.length;i++){ if(pts[i].i===p.id){ idx=i; break; } } if(idx<0){ pts.push({x:p.x,y:p.y,z:p.z,c:p.c,i:p.id,t:p.t,yr:p.yr,m:2,k:0.5,ph:0,pd:3200}); projected.length=pts.length; idx=pts.length-1; } hideTip(); selected=null; focusGalaxy(p.c, idx); }, reset:function(){ if(focus>=0) unfocus(); } };
+  window.addEventListener('message', function(e){ if(e && e.data && e.data.type==='fly') window.__galaxy.fly(e.data); });
+  hud.textContent=pad(total)+' 篇 · '+cls.length+' 个星系';
+  resize(); requestAnimationFrame(tick); emit({type:'ready', points:pts.length});
+})();`;
+
+const PAGE = [
+  "<!doctype html><html><head><meta charset='utf-8'>",
+  "<meta name='viewport' content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'>",
+  "<style>",
+  "html,body{margin:0;height:100%;background:#050E19;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Noto Sans SC',sans-serif;}",
+  "#wrap{position:relative;width:100%;height:100%;box-shadow:inset 0 0 0 1px rgba(201,214,230,.08);}",
+  "canvas{display:block;width:100%;height:100%;touch-action:none;}",
+  "#hint{position:absolute;right:12px;bottom:8px;color:rgba(201,214,230,.6);font-size:12px;pointer-events:none;transition:opacity .4s;}",
+  "#hud{position:absolute;left:12px;bottom:8px;font:500 12px Georgia,serif;color:rgba(217,190,106,.75);pointer-events:none;}",
+  "#crumb{position:absolute;left:10px;top:10px;display:none;align-items:center;height:30px;padding:0 12px;border-radius:15px;background:rgba(8,18,33,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(201,214,230,.16);font-size:12px;color:#C9D6E6;cursor:pointer;gap:4px;}",
+  "#crumbBack{color:#F3DC8C;font-weight:600;}",
+  "#crumbName{opacity:.85;}",
+  "#tip{position:absolute;left:10px;right:10px;bottom:28px;display:none;opacity:0;transform:translateY(8px);transition:opacity .22s, transform .22s;padding:10px 12px 10px 14px;border-radius:12px;background:rgba(8,18,33,.88);border:1px solid rgba(201,214,230,.18);overflow:hidden;}",
+  "#tipBar{position:absolute;left:0;top:0;bottom:0;width:3px;background:#8FB8E8;}",
+  "#tipTitle{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-family:Georgia,serif;font-size:14px;line-height:19px;color:#F3DC8C;}",
+  "#tipMeta{display:block;margin-top:3px;font-size:12px;color:#9FB0C6;}",
+  "</style></head><body><div id='wrap'><canvas id='cv'></canvas>",
+  "<div id='crumb'><span id='crumbBack'>‹ 全景</span><span id='crumbName'></span></div>",
+  "<div id='hint'>拖动 · 缩放 · 点星系</div><div id='hud'></div>",
+  "<div id='tip'><i id='tipBar'></i><b id='tipTitle'></b><span id='tipMeta'></span></div></div>",
+  "<script>",
+  SCRIPT,
+  "</script></body></html>",
+].join("\n");
 
 export function buildGalaxyHtml(input: GalaxyHtmlInput): string {
   const json = JSON.stringify(input).replace(/</g, "\\u003c");
-  const script = [
-    "var DATA = __DATA__;",
-    "(function(){",
-    "  var cv=document.getElementById('cv'), ctx=cv.getContext('2d'), tip=document.getElementById('tip');",
-    "  var W=0,H=0,dpr=1, maxR=1, baseScale=1;",
-    "  var rotX=-0.62, rotY=0.5, zoom=1, zoomT=1, selected=null, focus=-1, projected=[], dirty=true;",
-    "  var tx=0, ty=0, tz=0, ttx=0, tty=0, ttz=0;",
-    "  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;",
-    "  var pts=DATA.points, cls=DATA.clusters, labels=DATA.labels||{};",
-    "  function hyp(p){ return Math.sqrt(p.x*p.x+p.y*p.y+p.z*p.z); }",
-    "  for (var i=0;i<pts.length;i++){ var r=hyp(pts[i]); if(r>maxR) maxR=r; }",
-    "  for (var c0=0;c0<cls.length;c0++){ var r=Math.sqrt(cls[c0].cx*cls[c0].cx+cls[c0].cy*cls[c0].cy+cls[c0].cz*cls[c0].cz)+cls[c0].radius; if(r>maxR) maxR=r; }",
-    "  function emit(o){ try{ if(window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(o)); else if(window.parent&&window.parent!==window) window.parent.postMessage(o,'*'); }catch(e){} }",
-    "  function resize(){ var b=document.getElementById('wrap').getBoundingClientRect(); W=b.width; H=b.height; dpr=Math.min(2, window.devicePixelRatio||1); cv.width=Math.max(1,Math.floor(W*dpr)); cv.height=Math.max(1,Math.floor(H*dpr)); ctx.setTransform(dpr,0,0,dpr,0,0); baseScale=Math.min(W,H)/(2.5*maxR); dirty=true; }",
-    "  function project(p){ var x=p.x-tx, y=p.y-ty, z=p.z-tz; var cy=Math.cos(rotY), sy=Math.sin(rotY), cx=Math.cos(rotX), sx=Math.sin(rotX); var x1=x*cy+z*sy, z1=-x*sy+z*cy; var y1=y*cx-z1*sx, z2=y*sx+z1*cx; var cam=520; var f=cam/Math.max(90, cam+z2); var s=baseScale*zoom; return { sx: W/2 + x1*s*f, sy: H/2 + y1*s*f, f: f, z: z2 }; }",
-    "  function pickStar(mx,my){ var best=-1, bd=16, bz=1e9; for (var i=0;i<projected.length;i++){ var o=projected[i]; var d=Math.hypot(o.sx-mx,o.sy-my); if(d<bd && (d<bd-3 || o.z<bz)){ bd=d; bz=o.z; best=o.i; } } return best; }",
-    "  function pickGalaxy(mx,my){ var best=-1, bd=34; for (var c=0;c<cls.length;c++){ var q=project({x:cls[c].cx,y:cls[c].cy,z:cls[c].cz}); var d=Math.hypot(q.sx-mx,q.sy-my); if(d<bd){ bd=d; best=c; } } return best; }",
-    "  function esc(s){ return String(s).replace(/[&<>]/g, function(ch){ return ch==='&'?'&amp;':ch==='<'?'&lt;':'&gt;'; }); }",
-    "  function select(idx){ selected=idx; dirty=true; if(idx==null){ tip.style.display='none'; emit({type:'select', id:null}); return; } var p=pts[idx]; var lab=labels[cls[p.c].domain]||cls[p.c].domain; tip.style.display='block'; tip.innerHTML='<b>'+esc(p.t)+'</b><br>'+esc(lab)+' · '+(p.yr||'—')+' 年'; emit({type:'select', id:p.i, title:p.t, domain:cls[p.c].domain, year:p.yr||null}); }",
-    "  function setFocus(c){ focus=(focus===c)?-1:c; selected=null; tip.style.display='none'; if(focus>=0){ ttx=cls[focus].cx; tty=cls[focus].cy; ttz=cls[focus].cz; } else { ttx=0; tty=0; ttz=0; } zoomT = focus<0 ? 1 : Math.max(1.2, Math.min(9, 1.05*maxR/cls[focus].radius)); dirty=true; emit({type:'focus', cluster: focus>=0? cls[focus].domain : null}); }",
-    "  function draw(){",
-    "    var g=ctx.createLinearGradient(0,0,W,H); g.addColorStop(0,'#050e19'); g.addColorStop(0.55,'#0b2040'); g.addColorStop(1,'#1a4971'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);",
-    "    for (var c=0;c<cls.length;c++){ var q=project({x:cls[c].cx,y:cls[c].cy,z:cls[c].cz}); var rad=Math.max(18, cls[c].radius*baseScale*zoom*q.f*0.55); var dim = focus>=0 && focus!==c; var gr=ctx.createRadialGradient(q.sx,q.sy,0,q.sx,q.sy,rad); gr.addColorStop(0, cls[c].color); gr.addColorStop(0.35, cls[c].color); gr.addColorStop(1, 'rgba(0,0,0,0)'); ctx.globalAlpha = (dim?0.06:(focus===c?0.30:0.16)); ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(q.sx,q.sy,rad,0,6.2832); ctx.fill(); } ctx.globalAlpha=1;",
-    "    var proj=[]; for (var i=0;i<pts.length;i++){ var p=pts[i]; var pr=project(p); proj.push({ i:i, sx:pr.sx, sy:pr.sy, f:pr.f, z:pr.z }); } proj.sort(function(a,b){ return b.z-a.z; }); projected=proj;",
-    "    for (var k=0;k<proj.length;k++){ var o=proj[k], p=pts[o.i], col=cls[p.c]?cls[p.c].color:'#9FB4CC'; var dim2 = focus>=0 && pts[o.i].c!==focus; var rad2=Math.max(0.7, 1.45*o.f*(0.75+0.45*Math.min(1.8,zoom))); ctx.globalAlpha=(dim2?0.12:Math.max(0.25, Math.min(0.95, 0.45+0.5*o.f))); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(o.sx,o.sy,rad2,0,6.2832); ctx.fill(); } ctx.globalAlpha=1;",
-    "    if (selected!=null){ var sq=project(pts[selected]); ctx.strokeStyle='rgba(243,220,140,0.9)'; ctx.lineWidth=1.5; ctx.beginPath(); ctx.arc(sq.sx,sq.sy,7,0,6.2832); ctx.stroke(); }",
-    "    ctx.font='600 11px -apple-system,PingFang SC,Noto Sans SC,sans-serif'; ctx.textAlign='center';",
-    "    for (var c2=0;c2<cls.length;c2++){ var q2=project({x:cls[c2].cx,y:cls[c2].cy,z:cls[c2].cz}); var dim3 = focus>=0 && focus!==c2; ctx.fillStyle = dim3? 'rgba(201,214,230,0.28)' : 'rgba(201,214,230,0.9)'; ctx.fillText((labels[cls[c2].domain]||cls[c2].domain)+' '+cls[c2].count, q2.sx, q2.sy - 12); if(focus===c2){ ctx.strokeStyle='rgba(243,220,140,0.5)'; ctx.lineWidth=1; ctx.beginPath(); ctx.arc(q2.sx,q2.sy,20,0,6.2832); ctx.stroke(); } }",
-    "  }",
-    "  var lastDraw=0, spinning=!reduce;",
-    "  function tick(ts){ if(!document.hidden){ var moved = Math.abs(zoomT-zoom)>0.001 || Math.abs(ttx-tx)>0.5 || Math.abs(tty-ty)>0.5 || Math.abs(ttz-tz)>0.5; if(moved){ zoom += (zoomT-zoom)*0.18; tx += (ttx-tx)*0.18; ty += (tty-ty)*0.18; tz += (ttz-tz)*0.18; dirty=true; } if(dirty || (spinning && ts-lastDraw>33)){ if(spinning && ts && lastDraw){ rotY += Math.min(100, ts-lastDraw)*0.00012; } draw(); dirty=false; lastDraw=ts||0; } } requestAnimationFrame(tick); }",
-    "  var pointers={}, drag=null, pinch=null, moved=0, down=false;",
-    "  function firstPointer(){ var k=Object.keys(pointers); return k.length? pointers[k[0]] : null; }",
-    "  cv.addEventListener('pointerdown', function(e){ pointers[e.pointerId]={x:e.clientX,y:e.clientY}; try{cv.setPointerCapture(e.pointerId);}catch(_){ } if(!down){ down=true; emit({type:'drag', on:true}); } moved=0; if(Object.keys(pointers).length===1){ drag={x:e.clientX,y:e.clientY}; } else { var a=pointers[Object.keys(pointers)[0]], b=pointers[Object.keys(pointers)[1]]; pinch={ d:Math.hypot(a.x-b.x,a.y-b.y), z:zoomT }; drag=null; } });",
-    "  cv.addEventListener('pointermove', function(e){ if(!pointers[e.pointerId]) return; pointers[e.pointerId]={x:e.clientX,y:e.clientY}; if(pinch){ var ids=Object.keys(pointers); if(ids.length<2) return; var a=pointers[ids[0]], b=pointers[ids[1]]; var d=Math.hypot(a.x-b.x,a.y-b.y); zoomT=Math.max(0.4, Math.min(9, pinch.z*d/Math.max(1,pinch.d))); zoom=zoomT; dirty=true; return; } if(drag){ var dx=e.clientX-drag.x, dy=e.clientY-drag.y; moved+=Math.abs(dx)+Math.abs(dy); rotY+=dx*0.008; rotX=Math.max(-1.45, Math.min(1.45, rotX+dy*0.008)); drag={x:e.clientX,y:e.clientY}; dirty=true; } });",
-    "  function up(e){ delete pointers[e.pointerId]; if(pinch && Object.keys(pointers).length<2){ pinch=null; var p=firstPointer(); drag=p? {x:p.x,y:p.y} : null; if(Object.keys(pointers).length===0){ down=false; emit({type:'drag', on:false}); } return; } if(Object.keys(pointers).length===0){ if(down){ down=false; emit({type:'drag', on:false}); } if(drag && moved<8){ var b=cv.getBoundingClientRect(); var mx=e.clientX-b.left, my=e.clientY-b.top; var st=pickStar(mx,my); if(st>=0){ select(st); } else { var gc=pickGalaxy(mx,my); if(gc>=0) setFocus(gc); else { if(selected!=null) select(null); else if(focus>=0) setFocus(focus); } } } drag=null; } }",
-    "  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);",
-    "  cv.addEventListener('wheel', function(e){ e.preventDefault(); zoomT=Math.max(0.4, Math.min(9, zoomT*Math.exp(-e.deltaY*0.0012))); zoom=zoomT; dirty=true; }, {passive:false});",
-    "  window.addEventListener('resize', function(){ resize(); }); resize(); requestAnimationFrame(tick); emit({type:'ready', points:pts.length, galaxies:cls.length});",
-    "})();",
-  ].join("\n");
-  return [
-    "<!doctype html><html><head><meta charset='utf-8'>",
-    "<meta name='viewport' content='width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no'>",
-    "<style>",
-    "html,body{margin:0;height:100%;background:#050e19;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Noto Sans SC',sans-serif;}",
-    "#wrap{position:relative;width:100%;height:100%;}",
-    "canvas{display:block;width:100%;height:100%;touch-action:none;}",
-    "#tip{position:absolute;left:10px;right:10px;bottom:10px;padding:10px 12px;border-radius:12px;background:rgba(8,18,33,.88);border:1px solid rgba(201,214,230,.18);color:#e8eef7;font-size:12.5px;line-height:18px;display:none;}",
-    "#tip b{font-weight:600;color:#f3dc8c;}",
-    "#hint{position:absolute;right:10px;top:8px;color:rgba(201,214,230,.55);font-size:10.5px;pointer-events:none;}",
-    "</style></head><body><div id='wrap'><canvas id='cv'></canvas>",
-    "<div id='hint'>拖动旋转 · 双指/滚轮缩放 · 点星星看论文 · 点星系聚焦</div><div id='tip'></div></div>",
-    "<script>",
-    script,
-    "</script></body></html>",
-  ].join("\n").split("__DATA__").join(json);
+  return PAGE.split("__DATA__").join(json);
 }

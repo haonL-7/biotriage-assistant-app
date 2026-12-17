@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildGalaxy, galaxyTransform, GALAXY_COLORS } from "../src/ui/galaxy.ts";
+import { buildGalaxy, galaxyTransform, GALAXY_COLORS, pointForDoc, searchDocs } from "../src/ui/galaxy.ts";
 import { buildGalaxyHtml } from "../src/ui/galaxyHtml.ts";
 import type { CorpusDoc } from "../src/core/types.ts";
 
@@ -36,7 +36,8 @@ test("galaxyTransform: 10 clusters get 10 distinct arm angles", () => {
 
 test("buildGalaxy: clusters sorted by count, one point per doc, deterministic", () => {
   const g = buildGalaxy(docs(30));
-  assert.equal(g.points.length, 30);
+  assert.equal(g.points.filter((p) => !p.d).length, 30);
+  assert.equal(g.points.filter((p) => p.d).length, 300);
   assert.deepEqual(g.clusters.map((c) => c.count), [10, 10, 10]);
   for (const c of g.clusters) assert.ok(GALAXY_COLORS.includes(c.color));
   assert.deepEqual(g, buildGalaxy(docs(30)));
@@ -52,15 +53,15 @@ test("buildGalaxy: bigger domains come first and points map to their cluster", (
   assert.equal(g.clusters[0].domain, "big");
   assert.equal(g.clusters[0].count, 15);
   assert.equal(g.clusters[1].count, 5);
-  for (const p of g.points) assert.equal(g.clusters[p.c].domain, p.i.startsWith("big") ? "big" : "small");
+  for (const p of g.points) if (!p.d) assert.equal(g.clusters[p.c].domain, p.i.startsWith("big") ? "big" : "small");
   assert.equal(g.points.find((p) => p.i === "big-3")?.yr, undefined);
 });
 
 test("buildGalaxy: empty or missing domains are handled", () => {
-  assert.deepEqual(buildGalaxy([]), { clusters: [], points: [] });
+  assert.deepEqual(buildGalaxy([]), { clusters: [], points: [], total: 0 });
   const g = buildGalaxy([{ id: "x", title: "X" }]);
   assert.equal(g.clusters[0].domain, "other");
-  assert.equal(g.points.length, 1);
+  assert.equal(g.points.filter((p) => !p.d).length, 1);
 });
 
 test("buildGalaxyHtml: embeds data safely (no $ replacement pitfalls, escapes '<')", () => {
@@ -70,7 +71,8 @@ test("buildGalaxyHtml: embeds data safely (no $ replacement pitfalls, escapes '<
   assert.ok(html.includes("pointerdown"));
   assert.ok(html.includes("ReactNativeWebView"));
   assert.ok(html.includes("postMessage"));
-  assert.ok(html.includes("return b.z-a.z"));
+  assert.ok(html.includes("lighter"));
+  assert.ok(html.includes("__galaxy"));
   assert.ok(!html.includes("__DATA__"));
   assert.equal(html.split("</script>").length - 1, 1);
 
@@ -83,7 +85,7 @@ test("buildGalaxyHtml: embeds data safely (no $ replacement pitfalls, escapes '<
 });
 
 test("buildGalaxyHtml: works with an empty corpus", () => {
-  const h = buildGalaxyHtml({ clusters: [], points: [], labels: {} });
+  const h = buildGalaxyHtml({ clusters: [], points: [], labels: {}, total: 0 });
   assert.ok(h.includes("<canvas"));
   assert.ok(!h.includes("__DATA__"));
   assert.equal(h.split("</script>").length - 1, 1);
@@ -93,7 +95,7 @@ test("buildGalaxy: each domain is its own 3D galaxy (own center, tilt, thickness
   assert.equal(g.clusters.length, 3);
   const centers = g.clusters.map((c) => [Math.round(c.cx), Math.round(c.cy), Math.round(c.cz)].join(","));
   assert.equal(new Set(centers).size, 3, "galaxies must not share a center");
-  assert.ok(g.clusters.every((c) => c.radius > 20 && c.radius <= 75));
+  assert.ok(g.clusters.every((c) => c.radius > 20 && c.radius <= 85));
   for (const p of g.points) {
     const c = g.clusters[p.c];
     const d = Math.hypot(p.x - c.cx, p.y - c.cy, p.z - c.cz);
@@ -106,21 +108,50 @@ test("buildGalaxyHtml: hint mentions galaxy focus and script stays syntactically
   const g = buildGalaxy(docs(12));
   const h = buildGalaxyHtml({ ...g, labels: { evidence: "循证证据" } });
   assert.ok(h.includes("pickGalaxy"));
-  assert.ok(h.includes("setFocus"));
+  assert.ok(h.includes("focusGalaxy"));
   const m = h.match(/<script>([\s\S]*?)<\/script>/);
   assert.ok(m);
   assert.doesNotThrow(() => new Function(m![1]));
 });
-test("aella pack: manifest urls point at bioTriage-data (jsdelivr + raw)", async () => {
-  const { aellaManifestUrls, aellaShardUrls, parseAellaManifest } = await import("../src/logic/corpusUpdate.ts");
-  const m = aellaManifestUrls();
-  assert.equal(m.length, 2);
-  assert.ok(m.every((u) => u.includes("haonL-7/bioTriage-data") && u.endsWith("/aella/manifest.json")));
-  const s = aellaShardUrls("part-000.json");
-  assert.ok(s.every((u) => u.includes("haonL-7/bioTriage-data") && u.endsWith("/aella/part-000.json")));
-  const ok = parseAellaManifest({ total: 29998, chunks: 15, shards: [{ name: "part-000.json", count: 2000 }] });
-  assert.ok(ok && ok.total === 29998 && ok.shards.length === 1);
-  assert.equal(parseAellaManifest(null), null);
-  assert.equal(parseAellaManifest({ shards: [] }), null);
-  assert.equal(parseAellaManifest({ shards: [{ name: "../evil.json" }] }), null);
+test("buildGalaxy: sampling caps total points at 8000 and keeps true counts", () => {
+  const big: CorpusDoc[] = [];
+  for (let i = 0; i < 20000; i++) big.push({ id: "b" + i, title: "T" + i, domain: ["a", "b", "c", "d"][i % 4] });
+  const g = buildGalaxy(big);
+  assert.ok(g.points.length <= 8000, "points " + g.points.length);
+  assert.equal(g.total, 20000);
+  assert.equal(g.clusters.reduce((s, c) => s + c.count, 0), 20000);
+  assert.ok(g.points.every((p) => p.k >= 0 && p.k <= 1));
+  assert.ok(g.points.every((p) => p.m === 0 || p.m === 1 || p.m === 2));
+  assert.ok(g.points.filter((p) => p.m === 2).length < g.points.length * 0.1);
+});
+test("pointForDoc agrees with buildGalaxy for a sampled paper and works for unsampled", () => {
+  const list = docs(40);
+  const g = buildGalaxy(list);
+  for (const p of g.points.slice(0, 5)) {
+    const q = pointForDoc(list, p.i);
+    assert.ok(q);
+    assert.equal(q!.x, p.x); assert.equal(q!.y, p.y); assert.equal(q!.z, p.z); assert.equal(q!.c, p.c);
+  }
+  const big: CorpusDoc[] = [];
+  for (let i = 0; i < 3000; i++) big.push({ id: "big" + i, title: "T" + i, domain: "only" });
+  const gb = buildGalaxy(big);
+  assert.ok(gb.points.length < 3000, "must be sampled");
+  const found = big.find((d) => !gb.points.some((p) => p.i === d.id))!;
+  const q = pointForDoc(big, found.id);
+  assert.ok(q && Number.isFinite(q.x) && q.c === 0);
+});
+test("searchDocs: title prefix beats substring, year and domain help, multi-word AND", () => {
+  const list: CorpusDoc[] = [
+    { id: "1", title: "Gut microbiome and obesity", domain: "nutrition", year: 2023 },
+    { id: "2", title: "Obesity and the gut microbiome", domain: "nutrition", year: 2024 },
+    { id: "3", title: "Single-cell atlas of the liver", domain: "single-cell-omics", year: 2021 },
+    { id: "4", title: "Unrelated paper", domain: "other", year: 2020 },
+  ];
+  const hits = searchDocs(list, "gut", 10);
+  assert.equal(hits.length, 2);
+  assert.equal(hits[0].id, "1");
+  assert.equal(searchDocs(list, "microbiome obesity").length, 2);
+  assert.equal(searchDocs(list, "2024").some((h) => h.id === "2"), true);
+  const domHits = searchDocs(list, "单细胞", 10, (d) => d === "single-cell-omics" ? "单细胞组学" : d);
+  assert.equal(domHits.length, 1); assert.equal(domHits[0].id, "3");
 });

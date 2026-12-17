@@ -19,7 +19,7 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { APP_NAME, CORPUS_DOC_COUNT } from "../constants.ts";
+import { APP_NAME } from "../constants.ts";
 import { getCorpusIndex } from "../data/corpus.ts";
 import { llmProvider } from "../llm/provider";
 import { friendlyLlmError, stripThinking } from "../llm/output.ts";
@@ -28,8 +28,8 @@ import { answerQuery, buildMemoryIndex, type QAScope } from "../logic/qa.ts";
 import { recentExcerpts, threadTitle, augmentQuery, newThreadId, type StoredTurn, type ThreadRecord, type HistoryExcerpt } from "../logic/threads.ts";
 import { loadThreads, saveThreads } from "../storage/threadStore.ts";
 import HistorySheet from "./parts/HistorySheet.tsx";
-import { IconButton, PressableScale, Segmented } from "./components.tsx";
-import { scopeSummary, SCOPE_LABELS } from "./format.ts";
+import { IconButton, PressableScale } from "./components.tsx";
+import { SCOPE_LABELS } from "./format.ts";
 import { useCorpusUpdate, useLocalLlm, useMemoryLibrary } from "./hooks.ts";
 import LibrarySheet, { type LibraryTab } from "./parts/LibrarySheet.tsx";
 import ModelSheet from "./parts/ModelSheet.tsx";
@@ -38,7 +38,6 @@ import Welcome from "./parts/Welcome.tsx";
 import { colors, MAX_WIDTH, radius, shadow, space, type } from "./theme.ts";
 
 const MAX_TURNS = 20;
-const SCOPES: QAScope[] = ["all", "memory", "corpus"];
 
 /** Bottom padding needed to keep the composer above the soft keyboard (0 when the window already resized). */
 function useKeyboardInset(safeBottom: number) {
@@ -285,16 +284,15 @@ export default function AskScreen() {
         <View style={[styles.top, { paddingTop: insets.top + 6 }, scrolled && styles.topScrolled]}>
           <Image source={require("../../assets/logo-mark.png")} style={styles.logo} resizeMode="contain" accessibilityIgnoresInvertColors />
           <View style={{ flex: 1 }}>
-            <Text style={styles.brand} accessibilityRole="header">bio<Text style={{ color: colors.moss }}>Triage</Text></Text>
+            <Text style={styles.brand}>bio<Text style={{ color: colors.moss }}>Triage</Text></Text>
             <Text style={styles.brandSub} numberOfLines={1}>文献记忆 · 端侧离线</Text>
           </View>
-          <IconButton icon="time-outline" label="历史对话" onPress={() => setHistoryOpen(true)} badge={threads.length > 0 ? String(threads.length) : null} />
+          <IconButton icon="time-outline" label="历史对话" onPress={() => setHistoryOpen(true)} />
           {turns.length > 0 ? <IconButton icon="create-outline" label="新对话" onPress={clearThread} /> : null}
           <IconButton
             icon="albums-outline"
-            label={"资料库：我的记忆 " + docs.length + " 条，站点语料 " + CORPUS_DOC_COUNT + " 篇"}
+            label={"资料库：我的记忆 " + docs.length + " 条，论文语料 " + corpus.stats.total + " 篇"}
             onPress={() => openLibrary(memoryEmpty ? "memory" : libTab)}
-            badge={docs.length > 0 ? (docs.length > 99 ? "99+" : String(docs.length)) : null}
           />
           <IconButton icon="sparkles-outline" label={"端侧模型" + (llmOn ? "，生成已开启" : "")} onPress={() => { Keyboard.dismiss(); setSheet("model"); }} dot={modelDot} />
         </View>
@@ -311,7 +309,7 @@ export default function AskScreen() {
           scrollEventThrottle={32}
         >
           {turns.length === 0 ? (
-            <Welcome memoryCount={docs.length} memoryLoaded={loaded} onAsk={(q) => ask(q)} onOpenLibrary={openLibrary} />
+            <Welcome memoryCount={docs.length} memoryLoaded={loaded} corpusCount={corpus.stats.total} onAsk={(q) => ask(q)} onOpenLibrary={openLibrary} />
           ) : (
             turns.map((t) => (
               <View
@@ -352,13 +350,6 @@ export default function AskScreen() {
             </Pressable>
           ) : null}
           <View style={[styles.dock, focused && styles.dockFocused]}>
-            <Segmented
-              size="sm"
-              labelPrefix="检索范围："
-              items={SCOPES.map((k) => ({ key: k, label: SCOPE_LABELS[k] }))}
-              value={scope}
-              onChange={setScope}
-            />
             <View style={styles.inputRow}>
               <TextInput
                 ref={inputRef}
@@ -397,7 +388,17 @@ export default function AskScreen() {
                 <Text style={[styles.modeText, llmOn && { color: colors.moss }]}>{llmOn ? "端侧生成" : llm.busy ? "模型加载中…" : "抽取式"}</Text>
                 <Ionicons name="chevron-down" size={11} color={llmOn ? colors.moss : colors.ink3} />
               </Pressable>
-              <Text style={styles.summary} numberOfLines={1}>{loaded ? scopeSummary(scope, docs.length, CORPUS_DOC_COUNT) : "正在读取本地资料…"}</Text>
+              <Pressable
+                onPress={() => setScope(scope === "all" ? "memory" : scope === "memory" ? "corpus" : "all")}
+                hitSlop={6}
+                accessibilityRole="button"
+                accessibilityLabel={"检索范围：" + SCOPE_LABELS[scope] + "，点击切换"}
+                style={({ pressed }) => [styles.mode, pressed && { opacity: 0.7 }]}
+              >
+                <Ionicons name="layers-outline" size={12} color={colors.ink2} />
+                <Text style={styles.modeText}>{SCOPE_LABELS[scope]}</Text>
+                <Ionicons name="chevron-down" size={11} color={colors.ink3} />
+              </Pressable>
             </View>
           </View>
         </View>
@@ -420,27 +421,26 @@ const styles = StyleSheet.create({
   topScrolled: { borderBottomColor: colors.lineStrong },
   logo: { width: 30, height: 30, borderRadius: 8, marginRight: 8 },
   brand: { fontSize: 18, lineHeight: 22, fontWeight: "600", color: colors.ink, letterSpacing: 0, fontFamily: type.serif.fontFamily },
-  brandSub: { fontSize: 11.5, color: colors.ink3, marginTop: 1 },
+  brandSub: { fontSize: 12, color: colors.ink3, marginTop: 1 },
 
-  thread: { paddingHorizontal: space.xl, paddingTop: space.sm, paddingBottom: space.xxl },
-  disclaimer: { fontSize: 11.5, lineHeight: 17, color: colors.ink3, textAlign: "center", paddingHorizontal: space.lg, marginTop: -space.sm },
+  thread: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.xxl },
+  disclaimer: { fontSize: 12, lineHeight: 18, color: colors.ink3, textAlign: "center", paddingHorizontal: space.lg, marginTop: -space.sm },
 
-  dockWrap: { paddingHorizontal: space.md, paddingTop: 6, backgroundColor: colors.bg },
+  dockWrap: { paddingHorizontal: space.lg, paddingTop: 6, backgroundColor: colors.bg },
   dockFade: { position: "absolute", left: 0, right: 0, top: -24, height: 24 },
   emptyHint: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "center", marginBottom: 8, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.amberSoft, borderWidth: 1, borderColor: colors.amberLine },
   emptyHintText: { fontSize: 12.5, color: colors.amberInk },
-  emptyHintAction: { fontSize: 12.5, fontWeight: "800", color: colors.amber, marginLeft: 4 },
-  dock: { backgroundColor: colors.paper, borderRadius: radius.xl, padding: 8, borderWidth: 1, borderColor: colors.line, ...shadow(2) },
+  emptyHintAction: { fontSize: 12.5, fontWeight: "700", color: colors.goldInk, marginLeft: 4 },
+  dock: { backgroundColor: colors.paper, borderRadius: radius.xl, padding: 8, borderWidth: 1, borderColor: colors.line, ...shadow(1) },
   dockFocused: { borderColor: colors.lineStrong },
   inputRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingLeft: 10, paddingTop: 4 },
   input: { flex: 1, fontSize: 16, color: colors.ink, paddingVertical: 10, ...webNoOutline },
-  send: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.ink, alignItems: "center", justifyContent: "center" },
+  send: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.moss, alignItems: "center", justifyContent: "center" },
   sendOff: { backgroundColor: colors.sunken },
-  stopBtn: { backgroundColor: colors.danger },
+  stopBtn: { backgroundColor: colors.ink },
   stopSquare: { width: 12, height: 12, borderRadius: 3, backgroundColor: colors.white },
   dockFoot: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 6, paddingTop: 2, paddingBottom: 2 },
   mode: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.sunken },
   modeOn: { backgroundColor: colors.mossSoft },
   modeText: { fontSize: 12, fontWeight: "700", color: colors.ink2 },
-  summary: { flex: 1, textAlign: "right", fontSize: 11.5, color: colors.ink3 },
 });
