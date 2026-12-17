@@ -19,9 +19,9 @@ export default function Welcome({ memoryCount, memoryLoaded, corpusCount, onAsk,
     <View style={styles.wrap}>
       <FadeIn>
         <Text style={styles.heroTitle} accessibilityRole="header">
-          问问你的{"\n"}<Text style={{ color: colors.moss }}>文献记忆</Text>
+          掌上生信{"\n"}<Text style={{ color: colors.moss }}>以意驭形</Text>
         </Text>
-        <Text style={styles.heroLede}>在手机本地检索你导入的笔记和内置的 bioTriage 与 Aella 论文摘要。每个回答都附上原文出处。</Text>
+        <Text style={styles.heroLede}>星辇的初心，是把 Cell 的 State 模型放进手机：用自然语言驾驭生信分析，人人掌上生信。眼下先把文献记忆做扎实——本地检索 {corpusCount.toLocaleString("en-US")} 篇论文，回答附原文出处。</Text>
         <View style={styles.heroMeta}>
           <Ionicons name="phone-portrait-outline" size={13} color={colors.ink3} />
           <Text style={styles.heroMetaText}>本地 · 离线 · 附出处</Text>

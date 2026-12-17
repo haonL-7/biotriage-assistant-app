@@ -1,4 +1,5 @@
-export const APP_NAME = "BioTriage Local";
+export const APP_NAME = "星辇";
+export const APP_TAGLINE = "以意驭形";
 export const CORPUS_DOC_COUNT = 503;
 export const DIFFERENTIATION_NOTE =
   "本 App 的「文献记忆」是端侧、离线、只引用你库里的资料；与 biotriage 网站上的云端「证据评估助手」不是同一个东西（本 App 不做云端证据评估）。";

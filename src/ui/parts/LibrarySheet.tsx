@@ -173,7 +173,7 @@ function CorpusPane({ onAsk, corpus, onInteract }: { onAsk: () => void; corpus: 
         <Text style={styles.corpusNum}>{corpus.stats.total}</Text>
         <View style={{ flex: 1 }}>
           <Text style={type.heading}>论文语料库</Text>
-          <Text style={type.caption}>内置 bioTriage + Aella 生物医学子集 · {domains.length} 个领域 · 离线检索</Text>
+          <Text style={type.caption}>内置 bioTriage 生物医学子集 · {domains.length} 个领域 · 离线检索</Text>
         </View>
       </View>
 

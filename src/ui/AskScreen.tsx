@@ -19,7 +19,7 @@ import {
   type NativeSyntheticEvent,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { APP_NAME } from "../constants.ts";
+import { APP_NAME, APP_TAGLINE } from "../constants.ts";
 import { getCorpusIndex } from "../data/corpus.ts";
 import { llmProvider } from "../llm/provider";
 import { friendlyLlmError, stripThinking } from "../llm/output.ts";
@@ -284,8 +284,8 @@ export default function AskScreen() {
         <View style={[styles.top, { paddingTop: insets.top + 6 }, scrolled && styles.topScrolled]}>
           <Image source={require("../../assets/logo-mark.png")} style={styles.logo} resizeMode="contain" accessibilityIgnoresInvertColors />
           <View style={{ flex: 1 }}>
-            <Text style={styles.brand}>bio<Text style={{ color: colors.moss }}>Triage</Text></Text>
-            <Text style={styles.brandSub} numberOfLines={1}>文献记忆 · 端侧离线</Text>
+            <Text style={styles.brand}>星辇</Text>
+            <Text style={styles.brandSub} numberOfLines={1}>{APP_TAGLINE}</Text>
           </View>
           <IconButton icon="time-outline" label="历史对话" onPress={() => setHistoryOpen(true)} />
           {turns.length > 0 ? <IconButton icon="create-outline" label="新对话" onPress={clearThread} /> : null}
