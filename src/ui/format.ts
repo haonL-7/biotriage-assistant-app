@@ -1,0 +1,39 @@
+// Pure display helpers (no React Native imports) — tested under node --test.
+import type { LocalCitation, QAScope } from "../logic/qa.ts";
+
+export const DOMAIN_LABELS: Record<string, string> = {
+  "ai-drug-discovery": "AI 药物发现",
+  "computational-genomics": "计算基因组学",
+  "databases-knowledge-graphs": "数据库与知识图谱",
+  evidence: "循证证据",
+  "gut-legacy": "肠道菌群",
+  "metagenomics-informatics": "宏基因组信息学",
+  "ml-biology": "机器学习 × 生物",
+  "single-cell-omics": "单细胞组学",
+  "structural-bioinformatics": "结构生物信息学",
+  "systems-biology": "系统生物学",
+};
+
+export function domainLabel(domain: string | undefined): string {
+  if (!domain) return "";
+  return DOMAIN_LABELS[domain] ?? domain;
+}
+
+/** One-line provenance for a citation: domain · journal (year) · source file. */
+export function citationMeta(c: LocalCitation): string {
+  const bits: string[] = [];
+  if (c.origin === "corpus" && c.domain) bits.push(domainLabel(c.domain));
+  if (c.journal) bits.push(c.journal + (c.year ? " (" + c.year + ")" : ""));
+  else if (c.year) bits.push(String(c.year));
+  if (c.origin === "memory" && c.source && c.source !== c.title) bits.push(c.source);
+  return bits.join(" · ");
+}
+
+export const SCOPE_LABELS: Record<QAScope, string> = { all: "全部", memory: "我的记忆", corpus: "站点语料" };
+
+/** Short "what will be searched" line under the composer. */
+export function scopeSummary(scope: QAScope, memoryCount: number, corpusCount: number): string {
+  if (scope === "memory") return "检索 " + memoryCount + " 条我的记忆";
+  if (scope === "corpus") return "检索 " + corpusCount + " 篇站点论文";
+  return memoryCount + " 条记忆 + " + corpusCount + " 篇论文";
+}

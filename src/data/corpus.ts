@@ -25,6 +25,14 @@ function docsOf(mod: unknown): CorpusDoc[] {
   return Array.isArray(documents) ? (documents as CorpusDoc[]) : [];
 }
 
+/** Per-domain document counts (cheap: reads the bundled JSON, does not build the index). */
+export function corpusDomainCounts(): { domain: string; count: number }[] {
+  return BUNDLED_MODULES.map((mod) => ({
+    domain: String((mod as { domain?: unknown } | null)?.domain ?? "other"),
+    count: docsOf(mod).length,
+  })).sort((a, b) => b.count - a.count);
+}
+
 export function getCorpusIndex(): RagIndex {
   if (!cached) {
     const docs: CorpusDoc[] = [];

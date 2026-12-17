@@ -1,0 +1,214 @@
+// UI state hooks: the user's memory library (import / delete / persist) and the on-device LLM (settings / load / unload).
+import * as DocumentPicker from "expo-document-picker";
+import { Directory, File, Paths } from "expo-file-system";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Platform } from "react-native";
+import type { MemoryDoc } from "../core/memory.ts";
+import { llmProvider } from "../llm/provider";
+import { friendlyLlmError } from "../llm/output.ts";
+import { isGgufFile } from "../llm/prompt.ts";
+import { parseImportFile } from "../logic/importParser.ts";
+import { loadMemoryDocs, saveMemoryDocs } from "../storage/memoryStore.ts";
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, type AppSettings } from "../storage/settings.ts";
+import { animateLayout } from "./components.tsx";
+
+/* ------------------------------------------------------------------ memory */
+
+export type MessageTone = "success" | "warn" | "error";
+export interface LibraryMessage { tone: MessageTone; text: string }
+
+function decodeBase64Utf8(b64: string): string {
+  const bin = atob(b64);
+  const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0));
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+async function readAssetText(asset: DocumentPicker.DocumentPickerAsset): Promise<string> {
+  if (Platform.OS === "web" && asset.file) return await asset.file.text();
+  if (asset.uri.startsWith("data:")) return decodeBase64Utf8(asset.uri.slice(asset.uri.indexOf(",") + 1));
+  return await new File(asset.uri).text();
+}
+
+function errMsg(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+export function useMemoryLibrary() {
+  const [docs, setDocs] = useState<MemoryDoc[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<LibraryMessage | null>(null);
+  const docsRef = useRef<MemoryDoc[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    loadMemoryDocs().then((d) => {
+      if (!alive) return;
+      docsRef.current = d;
+      setDocs(d);
+      setLoaded(true);
+    });
+    return () => { alive = false; };
+  }, []);
+
+  const persist = useCallback(async (next: MemoryDoc[]): Promise<boolean> => {
+    animateLayout();
+    docsRef.current = next;
+    setDocs(next);
+    try {
+      await saveMemoryDocs(next);
+      return true;
+    } catch (e) {
+      setMessage({ tone: "error", text: "已更新列表，但保存到本机失败：" + errMsg(e) });
+      return false;
+    }
+  }, []);
+
+  const importFiles = useCallback(async () => {
+    if (busy) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await DocumentPicker.getDocumentAsync({ type: ["text/*", "application/json"], multiple: true, copyToCacheDirectory: true });
+      if (result.canceled) return;
+      const added: MemoryDoc[] = [];
+      const errors: string[] = [];
+      let skipped = 0;
+      for (const asset of result.assets) {
+        try {
+          const parsed = parseImportFile(asset.name, await readAssetText(asset), { now: Date.now() });
+          if (parsed.error) {
+            errors.push(asset.name + "：" + parsed.error);
+            continue;
+          }
+          added.push(...parsed.docs);
+          skipped += parsed.skipped;
+        } catch (e) {
+          errors.push(asset.name + "：读取失败（" + errMsg(e) + "）");
+        }
+      }
+      const saved = added.length ? await persist([...docsRef.current, ...added]) : true;
+      if (!saved) return; // persist() already set the error message
+      const bits: string[] = [];
+      if (added.length) bits.push("已导入 " + added.length + " 条资料");
+      if (skipped) bits.push("跳过 " + skipped + " 条无效条目");
+      if (errors.length) bits.push("未导入：" + errors.join("；"));
+      const tone: MessageTone = !added.length ? "error" : errors.length || skipped ? "warn" : "success";
+      setMessage({ tone, text: bits.length ? bits.join("；") : "未导入任何内容" });
+    } catch (e) {
+      setMessage({ tone: "error", text: "选择文件失败：" + errMsg(e) });
+    } finally {
+      setBusy(false);
+    }
+  }, [busy, persist]);
+
+  const removeDoc = useCallback(async (id: string) => {
+    setMessage(null);
+    await persist(docsRef.current.filter((d) => d.id !== id));
+  }, [persist]);
+
+  return { docs, loaded, busy, message, importFiles, removeDoc, clearMessage: () => setMessage(null) };
+}
+
+export type MemoryLibrary = ReturnType<typeof useMemoryLibrary>;
+
+/* --------------------------------------------------------------------- llm */
+
+export type LlmStatus = "idle" | "copying" | "loading" | "ready" | "error";
+
+export function useLocalLlm() {
+  const supported = llmProvider.isSupported();
+  const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
+  const [status, setStatus] = useState<LlmStatus>(() => (llmProvider.isLoaded() ? "ready" : "idle"));
+  const [error, setError] = useState<string | null>(null);
+  const settingsRef = useRef<AppSettings>(DEFAULT_SETTINGS);
+
+  const updateSettings = useCallback(async (patch: Partial<AppSettings>) => {
+    const next = { ...settingsRef.current, ...patch };
+    settingsRef.current = next;
+    setSettings(next);
+    try { await saveSettings(next); } catch { /* keep in-memory value */ }
+  }, []);
+
+  /** Load a model; on failure the toggle is switched off so we don't retry a broken file every launch. */
+  const loadModel = useCallback(async (modelPath: string): Promise<boolean> => {
+    setStatus("loading");
+    setError(null);
+    try {
+      await llmProvider.load(modelPath);
+      setStatus("ready");
+      return true;
+    } catch (e) {
+      setStatus("error");
+      setError(friendlyLlmError(e, "load"));
+      if (settingsRef.current.llmEnabled) await updateSettings({ llmEnabled: false });
+      return false;
+    }
+  }, [updateSettings]);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const s = await loadSettings();
+      if (!alive) return;
+      settingsRef.current = s;
+      setSettings(s);
+      if (llmProvider.isLoaded()) setStatus("ready");
+      else if (s.llmEnabled && s.modelPath && llmProvider.isSupported()) await loadModel(s.modelPath);
+    })();
+    return () => { alive = false; };
+  }, [loadModel]);
+
+  const pickModel = useCallback(async () => {
+    setError(null);
+    try {
+      const res = await DocumentPicker.getDocumentAsync({ type: "*/*", multiple: false, copyToCacheDirectory: true });
+      if (res.canceled || !res.assets || res.assets.length === 0) return;
+      const asset = res.assets[0];
+      if (!isGgufFile(asset.name)) {
+        setError("请选择 .gguf 模型文件（如 Qwen3-0.6B Q4_K_M）");
+        return;
+      }
+      // Persist the GGUF into the app's document dir (picked URIs live in cache and may be evicted).
+      let modelPath = asset.uri;
+      if (Platform.OS !== "web") {
+        setStatus("copying");
+        try {
+          const src = new File(asset.uri);
+          const dir = new Directory(Paths.document, "models");
+          if (!dir.exists) dir.create({ intermediates: true });
+          const dest = new File(dir, asset.name);
+          if (src.uri !== dest.uri) await src.copy(dest, { overwrite: true });
+          modelPath = dest.uri;
+        } catch {
+          modelPath = asset.uri;
+        }
+      }
+      await updateSettings({ modelPath, modelName: asset.name });
+      await loadModel(modelPath);
+    } catch (e) {
+      setStatus(llmProvider.isLoaded() ? "ready" : "error");
+      setError(friendlyLlmError(e, "load"));
+    }
+  }, [loadModel, updateSettings]);
+
+  const toggle = useCallback(async () => {
+    const enable = !settingsRef.current.llmEnabled;
+    await updateSettings({ llmEnabled: enable });
+    if (enable && !llmProvider.isLoaded() && settingsRef.current.modelPath) await loadModel(settingsRef.current.modelPath);
+  }, [loadModel, updateSettings]);
+
+  const unload = useCallback(async () => {
+    await llmProvider.unload();
+    setStatus("idle");
+    setError(null);
+    await updateSettings({ llmEnabled: false });
+  }, [updateSettings]);
+
+  /** True when the next answer should be generated by the on-device model. */
+  const isActive = useCallback(() => settingsRef.current.llmEnabled && llmProvider.isLoaded(), []);
+
+  return { supported, settings, status, error, pickModel, toggle, unload, isActive, busy: status === "loading" || status === "copying" };
+}
+
+export type LocalLlm = ReturnType<typeof useLocalLlm>;
