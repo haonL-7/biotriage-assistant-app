@@ -51,7 +51,7 @@ export default function Turn({ turn, generating, stopping, memoryEmpty, onStop, 
         <View style={styles.qBubble} accessible accessibilityLabel={"问题：" + turn.query + "，范围：" + SCOPE_LABELS[turn.scope]}>
           <Text style={styles.qText} selectable>{turn.query}</Text>
         </View>
-        <Text style={styles.qScope}>{SCOPE_LABELS[turn.scope]}</Text>
+        {turn.scope !== "all" ? <Text style={styles.qScope}>{SCOPE_LABELS[turn.scope]}</Text> : null}
       </FadeIn>
 
       {!result ? (
@@ -69,12 +69,7 @@ export default function Turn({ turn, generating, stopping, memoryEmpty, onStop, 
               label={label}
               warn={turn.stopped && !generating}
               busy={generating}
-              right={generating && !stopping ? (
-                <Pressable onPress={onStop} hitSlop={8} accessibilityRole="button" accessibilityLabel="停止生成" style={({ pressed }) => [styles.stopChip, pressed && { opacity: 0.6 }]}>
-                  <Ionicons name="stop" size={10} color={colors.ink} />
-                  <Text style={styles.stopChipText}>停止</Text>
-                </Pressable>
-              ) : null}
+              right={null}
             />
 
             {result.notice ? (
@@ -147,13 +142,15 @@ function AnswerText({ text }: { text: string }) {
 }
 
 function AnswerHead({ icon, label, warn, busy, right }: { icon: keyof typeof Ionicons.glyphMap; label: string; warn?: boolean; busy?: boolean; right?: ReactNode }) {
-  const tint = warn ? colors.amber : colors.moss;
+  const chipBg = warn ? colors.amberSoft : colors.sunken;
+  const chipInk = warn ? colors.amber : colors.ink2;
   return (
     <View style={styles.aHead}>
-      <View style={[styles.aMark, { backgroundColor: warn ? colors.amberSoft : colors.mossSoft }]}>
-        {busy ? <TypingDots color={tint} /> : <Ionicons name={icon} size={13} color={tint} />}
+      <View style={[styles.aMark, warn && { backgroundColor: colors.amber }]}>
+        {busy ? <TypingDots color={colors.white} /> : <Ionicons name={icon} size={14} color={colors.white} />}
       </View>
-      <Text style={[styles.aLabel, { color: tint }]} numberOfLines={1}>{label}</Text>
+      <Text style={styles.aName}>星辇</Text>
+      <View style={[styles.statusChip, { backgroundColor: chipBg }]}><Text style={[styles.statusChipText, { color: chipInk }]} numberOfLines={1}>{label}</Text></View>
       {right}
     </View>
   );
@@ -195,7 +192,7 @@ function Sources({ citations }: { citations: LocalCitation[] }) {
             <Pressable
               key={key}
               onPress={() => toggle(key)}
-              style={({ pressed }) => [styles.src, i > 0 && styles.srcDivider, pressed && { backgroundColor: colors.bg }]}
+              style={({ pressed }) => [styles.src, pressed && { backgroundColor: colors.mossTint }]}
               accessibilityRole="button"
               accessibilityLabel={"来源 " + c.rank + "，" + (isMem ? "我的记忆" : "站点语料") + "：" + c.title}
               accessibilityHint={isOpen ? "收起原文" : "展开原文"}
@@ -252,21 +249,24 @@ const styles = StyleSheet.create({
   gap: { marginBottom: space.md },
 
   qWrap: { alignItems: "flex-end", marginBottom: space.lg },
-  qBubble: { maxWidth: "86%", backgroundColor: colors.mossSoft, borderRadius: 18, borderBottomRightRadius: 6, paddingHorizontal: 16, paddingVertical: 11 },
-  qText: { color: colors.ink, fontSize: 15, lineHeight: 22 },
-  qScope: { ...type.caption, fontSize: 12, marginTop: 5, marginRight: 4 },
+  qBubble: { maxWidth: "80%", backgroundColor: colors.moss, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 14, paddingVertical: 10 },
+  qText: { color: colors.white, fontSize: 16, lineHeight: 23 },
+  qScope: { ...type.caption, fontSize: 12, marginTop: 4, marginRight: 4 },
 
-  answer: { paddingHorizontal: 2 },
-  aHead: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: space.md },
-  aMark: { minWidth: 26, height: 26, borderRadius: 13, paddingHorizontal: 6, alignItems: "center", justifyContent: "center" },
-  aLabel: { flex: 1, fontSize: 12.5, fontWeight: "700", letterSpacing: 0.2 },
+  answer: { paddingHorizontal: 0 },
+  aHead: { flexDirection: "row", alignItems: "center", gap: 6, marginBottom: space.md },
+  aMark: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.night },
+  aName: { fontSize: 14, lineHeight: 18, fontWeight: "700", color: colors.ink },
+  statusChip: { height: 22, paddingHorizontal: 8, borderRadius: 11, justifyContent: "center" },
+  statusChipText: { fontSize: 12, fontWeight: "600" },
+  aLabel: { fontSize: 12.5, fontWeight: "700" },
   stopChip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: colors.sunken },
   stopChipText: { fontSize: 12, fontWeight: "700", color: colors.ink },
   more: { flexDirection: "row", alignItems: "center", gap: 3, alignSelf: "flex-start", marginTop: 8 },
   moreText: { fontSize: 13, fontWeight: "700", color: colors.moss },
   pending: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6 },
 
-  empty: { gap: 6, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.paper, borderWidth: 1, borderColor: colors.line },
+  empty: { gap: 6, padding: space.lg, borderRadius: 16, backgroundColor: colors.paper },
   emptyTitle: { ...type.heading },
   retry: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", marginTop: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.mossTint },
   retryText: { fontSize: 13, fontWeight: "700", color: colors.moss },
@@ -277,14 +277,14 @@ const styles = StyleSheet.create({
   legendItem: { flexDirection: "row", alignItems: "center", gap: 5 },
   legendDot: { width: 7, height: 7, borderRadius: 4 },
   legendText: { fontSize: 12, color: colors.ink3, fontWeight: "600" },
-  srcList: { backgroundColor: colors.paper, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: "hidden" },
-  src: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 14, paddingVertical: 14 },
+  srcList: { gap: 10 },
+  src: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 14, paddingVertical: 14, backgroundColor: colors.paper, borderRadius: 14 },
   srcDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.lineStrong },
-  rank: { width: 24, height: 24, borderRadius: 8, alignItems: "center", justifyContent: "center", marginTop: 1 },
+  rank: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", marginTop: 1 },
   rankText: { fontSize: 12, fontWeight: "600", fontFamily: type.serif.fontFamily },
-  srcTitle: { fontSize: 14.5, lineHeight: 20.5, fontWeight: "700", color: colors.ink },
+  srcTitle: { fontSize: 15, lineHeight: 21, fontWeight: "700", color: colors.ink },
   srcMeta: { fontSize: 12, color: colors.ink3, marginTop: 3 },
-  srcSnippet: { fontSize: 13, lineHeight: 19.5, color: colors.ink2, marginTop: 6 },
+  srcSnippet: { fontSize: 14, lineHeight: 21, color: colors.ink2, marginTop: 6 },
   srcFull: { fontSize: 13.5, lineHeight: 21.5, color: colors.ink, marginTop: 10 },
   linkBlock: { marginTop: 10, gap: 6 },
   linkBtn: { flexDirection: "row", alignItems: "center", gap: 4, alignSelf: "flex-start", maxWidth: "100%", paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, borderWidth: 1 },

@@ -30,21 +30,29 @@ function docIcon(d: MemoryDoc): IconName {
   return "document-text";
 }
 
-export default function LibrarySheet({ visible, tab, onTab, onClose, library, corpus, onAskIn }: Props) {
-  const [sheetScroll, setSheetScroll] = useState(true);
+export function LibraryPane({ tab, onTab, library, corpus, onAskIn, onInteract }: { tab: LibraryTab; onTab: (t: LibraryTab) => void; library: MemoryLibrary; corpus: CorpusUpdate; onAskIn: (scope: "memory" | "corpus") => void; onInteract?: (on: boolean) => void }) {
   return (
-    <Sheet visible={visible} onClose={onClose} title="资料库" subtitle="全部在本机 · 离线可检索" icon="albums-outline" scrollEnabled={sheetScroll}>
+    <View>
       <Segmented
         items={[
           { key: "memory", label: "我的记忆", count: library.loaded ? String(library.docs.length) : undefined },
-          { key: "corpus", label: "站点语料", count: String(corpus.stats.total) },
+          { key: "corpus", label: "论文语料", count: String(corpus.stats.total) },
         ]}
         value={tab}
         onChange={onTab}
       />
       <FadeIn key={tab} offset={6} style={{ marginTop: space.lg }}>
-        {tab === "memory" ? <MemoryPane library={library} onAsk={() => onAskIn("memory")} /> : <CorpusPane onAsk={() => onAskIn("corpus")} corpus={corpus} onInteract={(on) => setSheetScroll(!on)} />}
+        {tab === "memory" ? <MemoryPane library={library} onAsk={() => onAskIn("memory")} /> : <CorpusPane onAsk={() => onAskIn("corpus")} corpus={corpus} onInteract={onInteract ?? (() => {})} />}
       </FadeIn>
+    </View>
+  );
+}
+
+export default function LibrarySheet({ visible, tab, onTab, onClose, library, corpus, onAskIn }: Props) {
+  const [sheetScroll, setSheetScroll] = useState(true);
+  return (
+    <Sheet visible={visible} onClose={onClose} title="资料库" subtitle="全部在本机 · 离线可检索" icon="albums-outline" scrollEnabled={sheetScroll}>
+      <LibraryPane tab={tab} onTab={onTab} library={library} corpus={corpus} onAskIn={onAskIn} onInteract={(on) => setSheetScroll(!on)} />
     </Sheet>
   );
 }

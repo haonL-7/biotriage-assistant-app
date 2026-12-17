@@ -8,9 +8,9 @@ import { buildGalaxyHtml } from "../galaxyHtml.ts";
 import { radius } from "../theme.ts";
 
 export interface GalaxySelection { id: string; title: string; domain: string; year: number | null; }
-export interface GalaxyProps { height?: number; version?: string; onSelect?: (s: GalaxySelection | null) => void; }
+export interface GalaxyProps { height?: number; fill?: boolean; version?: string; onSelect?: (s: GalaxySelection | null) => void; }
 
-export default function Galaxy({ height = 320, version, onSelect }: GalaxyProps) {
+export default function Galaxy({ height = 320, fill, version, onSelect }: GalaxyProps) {
   const html = useMemo(() => {
     const data = buildGalaxy(getCorpusDocs());
     const labels: Record<string, string> = {};
@@ -32,7 +32,7 @@ export default function Galaxy({ height = 320, version, onSelect }: GalaxyProps)
   }, [onSelect]);
 
   return (
-    <View style={{ height, borderRadius: radius.lg, overflow: "hidden", backgroundColor: "#050e19" }}>
+    <View style={fill ? { flex: 1, overflow: "hidden", backgroundColor: "#050E19" } : { height, borderRadius: radius.lg, overflow: "hidden", backgroundColor: "#050E19" }}>
       {createElement("iframe", {
         title: "corpus galaxy",
         ref: frameRef,

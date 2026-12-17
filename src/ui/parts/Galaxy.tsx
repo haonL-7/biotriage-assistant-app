@@ -9,9 +9,9 @@ import { buildGalaxyHtml } from "../galaxyHtml.ts";
 import { radius } from "../theme.ts";
 
 export interface GalaxySelection { id: string; title: string; domain: string; year: number | null; }
-export interface GalaxyProps { height?: number; version?: string; onSelect?: (s: GalaxySelection | null) => void; onInteractionChange?: (active: boolean) => void; }
+export interface GalaxyProps { height?: number; fill?: boolean; version?: string; onSelect?: (s: GalaxySelection | null) => void; onInteractionChange?: (active: boolean) => void; }
 
-export default function Galaxy({ height = 320, version, onSelect, onInteractionChange }: GalaxyProps) {
+export default function Galaxy({ height = 320, fill, version, onSelect, onInteractionChange }: GalaxyProps) {
   const { html, label } = useMemo(() => {
     const data = buildGalaxy(getCorpusDocs());
     const labels: Record<string, string> = {};
@@ -22,7 +22,7 @@ export default function Galaxy({ height = 320, version, onSelect, onInteractionC
     };
   }, [version]);
   return (
-    <View style={[styles.wrap, { height }]} accessibilityLabel={label}>
+    <View style={[fill ? styles.fill : { borderRadius: radius.lg }, !fill && { height }, fill ? { flex: 1 } : null]} accessibilityLabel={label}>
       <WebView
         source={{ html }}
         style={styles.web}
@@ -48,6 +48,6 @@ export default function Galaxy({ height = 320, version, onSelect, onInteractionC
 }
 
 const styles = StyleSheet.create({
-  wrap: { borderRadius: radius.lg, overflow: "hidden", backgroundColor: "#050e19" },
+  fill: { flex: 1, overflow: "hidden", backgroundColor: "#050E19" },
   web: { flex: 1, backgroundColor: "#050e19" },
 });

@@ -1,78 +1,80 @@
 import { Platform, type TextStyle, type ViewStyle } from "react-native";
 
-/**
- * BioTriage design tokens — lifted from the biotriage website: white ground, near-black ink,
- * one deep accent (#1a4d80), gold secondary (#b08d2f), hairline borders, serif display type.
- * Semantic colours: memory = primary blue, site corpus = gold.
- */
+/** 星辇 app tokens — grouped grey canvas, white filled cards, system sans, one blue primary + gold for corpus/STATE. */
 export const colors = {
-  bg: "#FFFFFF",
+  bg: "#F3F4F8",
   paper: "#FFFFFF",
-  sunken: "#F7F8FA",
-  sunkenStrong: "#EDF0F3",
-  line: "#E3E6EA",
-  lineStrong: "#D6DCE3",
+  surface: "#FFFFFF",
+  fill: "#EBEDF2",
+  sunken: "#EBEDF2",
+  sunkenStrong: "#DFE3EA",
+  line: "#E2E5EB",
+  lineStrong: "#D3D8E0",
 
-  ink: "#16181C",
-  ink2: "#4A5058",
-  ink3: "#5F6670",
-  placeholder: "#6A727C",
+  ink: "#111318",
+  ink2: "#4B5260",
+  ink3: "#6B7280",
+  placeholder: "#6B7280",
 
-  // primary deep blue of biotriage (used for "我的记忆")
-  moss: "#1A4D80",
-  mossDeep: "#123A63",
-  mossSoft: "#E8EEF5",
-  mossTint: "#F2F6FA",
-  lime: "#C9A24A",
+  // 星辇蓝 — primary actions, selection, user bubbles, memory
+  moss: "#2F5BEA",
+  mossDeep: "#2449C7",
+  mossSoft: "#E8EEFD",
+  mossTint: "#F1F5FE",
+  lime: "#F0B429",
 
-  // gold secondary of biotriage (used for "站点语料")
-  indigo: "#B08D2F",
-  indigoSoft: "#F7F3E8",
-  indigoTint: "#FBF8F0",
-  /** Gold for small text on white (AA contrast); #B08D2F stays for icons and large numerals. */
-  goldInk: "#7A5E17",
+  // 星芒金 — corpus + STATE
+  indigo: "#D9A21B",
+  indigoSoft: "#FBF3DE",
+  indigoTint: "#FDF8EC",
+  gold: "#D9A21B",
+  goldInk: "#8A6208",
 
-  amber: "#8F7020",
-  amberInk: "#5C4A12",
-  amberSoft: "#F7F3E8",
-  amberLine: "#E7DCC0",
+  amber: "#B45309",
+  amberInk: "#78350F",
+  amberSoft: "#FEF3E2",
+  amberLine: "#F6DFBF",
 
-  danger: "#B42318",
-  dangerSoft: "#FBEAE6",
-  dangerLine: "#F1CDC5",
+  danger: "#DC2626",
+  dangerSoft: "#FDECEC",
+  dangerLine: "#F8C9C9",
 
-  success: "#1E7A4C",
-  successSoft: "#E4F3EA",
+  success: "#16A34A",
+  successSoft: "#E7F6EC",
 
-  scrim: "rgba(22,24,28,0.42)",
-  shadow: "#0B1B2E",
+  // brand night sky (hero card, galaxy page)
+  night: "#0B1026",
+  night2: "#1C2A5E",
+  violet: "#7C5CFA",
+
+  scrim: "rgba(11,16,38,0.45)",
+  shadow: "#0B1026",
   white: "#FFFFFF",
 };
 
-export const radius = { xs: 6, sm: 10, md: 12, lg: 14, xl: 20, pill: 999 };
+export const radius = { xs: 8, sm: 10, md: 12, lg: 16, xl: 22, pill: 999 };
 
-export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28, xxxl: 40 };
+export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 24, xxxl: 32 };
 
-const serifFamily = Platform.select({ ios: "Georgia", android: "serif", default: "Georgia, 'Times New Roman', serif" });
-
-/** Type scale — serif display for headlines (like the site), system sans for body. */
+/** App type scale — system sans only (no serif). */
 export const type = {
-  display: { fontSize: 34, lineHeight: 42, fontWeight: "600", letterSpacing: -0.2, color: colors.ink, fontFamily: serifFamily } as TextStyle,
-  hero: { fontSize: 34, lineHeight: 42, fontWeight: "600", letterSpacing: -0.2, color: colors.ink, fontFamily: serifFamily } as TextStyle,
-  title: { fontSize: 20, lineHeight: 26, fontWeight: "600", letterSpacing: -0.2, color: colors.ink } as TextStyle,
-  heading: { fontSize: 16, lineHeight: 22, fontWeight: "700", color: colors.ink } as TextStyle,
-  body: { fontSize: 15, lineHeight: 24, color: colors.ink } as TextStyle,
-  callout: { fontSize: 14, lineHeight: 21, color: colors.ink2 } as TextStyle,
-  small: { fontSize: 13, lineHeight: 19, color: colors.ink2 } as TextStyle,
-  caption: { fontSize: 12, lineHeight: 17, color: colors.ink3 } as TextStyle,
-  overline: { fontSize: 12, lineHeight: 16, fontWeight: "600", letterSpacing: 0.5, color: colors.ink3 } as TextStyle,
-  serif: { fontFamily: serifFamily } as TextStyle,
+  display: { fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: -0.2, color: colors.ink } as TextStyle,
+  hero: { fontSize: 28, lineHeight: 34, fontWeight: "700", letterSpacing: -0.2, color: colors.ink } as TextStyle,
+  title: { fontSize: 20, lineHeight: 26, fontWeight: "700", color: colors.ink } as TextStyle,
+  heading: { fontSize: 17, lineHeight: 22, fontWeight: "700", color: colors.ink } as TextStyle,
+  body: { fontSize: 16, lineHeight: 25, color: colors.ink } as TextStyle,
+  callout: { fontSize: 15, lineHeight: 22, color: colors.ink2 } as TextStyle,
+  small: { fontSize: 14, lineHeight: 20, color: colors.ink2 } as TextStyle,
+  caption: { fontSize: 12, lineHeight: 16, fontWeight: "500", color: colors.ink3 } as TextStyle,
+  overline: { fontSize: 13, lineHeight: 18, fontWeight: "700", color: colors.ink3 } as TextStyle,
+  serif: {} as TextStyle,
   mono: { fontSize: 12, fontFamily: Platform.select({ ios: "Menlo", android: "monospace", default: "ui-monospace, Menlo, monospace" }), color: colors.ink2 } as TextStyle,
 };
 
+/** Floating surfaces only (composer, sheets, star-map cards); grouped cards rely on the grey canvas. */
 export function shadow(level: 1 | 2 | 3 = 1): ViewStyle {
-  if (Platform.OS === "android") return { elevation: level === 1 ? 1 : level === 2 ? 4 : 12 };
-  const o = { 1: [0.04, 8, 2], 2: [0.08, 18, 6], 3: [0.16, 32, 12] }[level];
+  if (Platform.OS === "android") return { elevation: level === 1 ? 2 : level === 2 ? 6 : 12 };
+  const o = { 1: [0.06, 10, 3], 2: [0.10, 20, 6], 3: [0.16, 28, 10] }[level];
   return { shadowColor: colors.shadow, shadowOpacity: o[0], shadowRadius: o[1], shadowOffset: { width: 0, height: o[2] } };
 }
 

@@ -1,114 +1,152 @@
-// Empty-thread state: white editorial hero, two hairline library tiles, suggested questions.
+// 问答 tab — empty-thread state: night brand card (星辇 · 以意驭形 · Cell STATE), quick actions, recent threads, suggestion cards.
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { Image, ScrollView, StyleSheet, Text, View } from "react-native";
+import { formatImportedAt } from "../../logic/importParser.ts";
 import { FadeIn, PressableScale } from "../components.tsx";
 import { colors, radius, space, type } from "../theme.ts";
 
-const SUGGESTIONS = ["单细胞去卷积有哪些方法？", "肠道菌群与 IBD 的关联证据", "CRISPR 脱靶效应如何评估", "蛋白质结构预测的最新进展"];
+const SUGGESTIONS: [string, string][] = [
+  ["单细胞去卷积", "有哪些方法？"],
+  ["肠道菌群与 IBD", "的关联证据"],
+  ["CRISPR 脱靶效应", "如何评估"],
+  ["蛋白质结构预测", "的最新进展"],
+];
+const STARS: { top: number; left: number; s: number; o: number }[] = [
+  { top: 18, left: 210, s: 2, o: 0.7 }, { top: 44, left: 268, s: 1.5, o: 0.5 }, { top: 30, left: 318, s: 2, o: 0.65 },
+  { top: 70, left: 232, s: 1.5, o: 0.45 }, { top: 92, left: 300, s: 1.5, o: 0.55 }, { top: 120, left: 342, s: 2, o: 0.4 },
+  { top: 16, left: 128, s: 1.5, o: 0.45 }, { top: 58, left: 170, s: 1, o: 0.4 }, { top: 104, left: 262, s: 1, o: 0.35 },
+  { top: 132, left: 288, s: 1.5, o: 0.3 }, { top: 76, left: 352, s: 1, o: 0.35 }, { top: 138, left: 222, s: 1, o: 0.3 },
+];
 
 interface Props {
   memoryCount: number;
   memoryLoaded: boolean;
   corpusCount: number;
-  onAsk: (q: string) => void;
+  modelLabel: string;
+  recent?: { id: string; title: string; updatedAt: number }[];
+  onOpenThread?: (id: string) => void;
+  onAllHistory?: () => void;
+  onOpenGalaxy: () => void;
   onOpenLibrary: (tab: "memory" | "corpus") => void;
+  onOpenModel: () => void;
+  onAsk: (q: string) => void;
 }
 
-export default function Welcome({ memoryCount, memoryLoaded, corpusCount, onAsk, onOpenLibrary }: Props) {
+export default function Welcome({ memoryCount, memoryLoaded, corpusCount, modelLabel, recent, onOpenThread, onAllHistory, onOpenGalaxy, onOpenLibrary, onOpenModel, onAsk }: Props) {
   return (
     <View style={styles.wrap}>
       <FadeIn>
-        <Text style={styles.heroTitle} accessibilityRole="header">
-          掌上生信{"\n"}<Text style={{ color: colors.moss }}>以意驭形</Text>
-        </Text>
-        <Text style={styles.heroLede}>星辇的初心，是把 Cell 的 State 模型放进手机：用自然语言驾驭生信分析，人人掌上生信。眼下先把文献记忆做扎实——本地检索 {corpusCount.toLocaleString("en-US")} 篇论文，回答附原文出处。</Text>
-        <View style={styles.heroMeta}>
-          <Ionicons name="phone-portrait-outline" size={13} color={colors.ink3} />
-          <Text style={styles.heroMetaText}>本地 · 离线 · 附出处</Text>
-        </View>
-        <View style={styles.rule} />
+        <LinearGradient colors={[colors.night, colors.night2]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.brandCard}>
+          {STARS.map((st, i) => (
+            <View key={i} pointerEvents="none" style={{ position: "absolute", top: st.top, left: st.left, width: st.s, height: st.s, borderRadius: st.s, backgroundColor: colors.white, opacity: st.o }} />
+          ))}
+          <View style={styles.brandHead}>
+            <Image source={require("../../../assets/logo-mark.png")} style={styles.logo} resizeMode="contain" accessibilityIgnoresInvertColors />
+            <Text style={styles.brandName}>星辇</Text>
+            <Text style={styles.brandTag}>以意驭形</Text>
+          </View>
+          <Text style={styles.brandLine}>把 Cell STATE 装进口袋，人人掌上生信。</Text>
+          <View style={styles.brandChips}>
+            <View style={styles.stateChip}><Text style={styles.stateChipText}>STATE 模型 · 即将接入</Text></View>
+            <View style={styles.ghostChip}><Text style={styles.ghostChipText}>离线 · {corpusCount.toLocaleString("en-US")} 篇</Text></View>
+          </View>
+        </LinearGradient>
       </FadeIn>
 
-      <FadeIn delay={70} style={styles.tiles}>
-        <PressableScale
-          wrapStyle={styles.tileWrap}
-          onPress={() => onOpenLibrary("memory")}
-          scaleTo={0.985}
-          accessibilityRole="button"
-          accessibilityLabel={memoryLoaded ? "我的记忆，" + memoryCount + " 条资料，打开管理" : "我的记忆，正在读取"}
-        >
-          <View style={styles.tile}>
-            <View style={[styles.tileBar, { backgroundColor: colors.moss }]} />
-            <View style={styles.tileTop}>
-              <Text style={styles.tileLabel}>我的记忆</Text>
-              <Ionicons name="add-circle-outline" size={18} color={colors.ink3} />
-            </View>
-            <Text style={styles.tileNum}>{memoryLoaded ? memoryCount : "–"}</Text>
-            <Text style={styles.tileSub}>{memoryCount > 0 ? "条资料 · 仅存本机" : "导入笔记开始"}</Text>
+      <FadeIn delay={60} style={styles.quickRow}>
+        <PressableScale wrapStyle={styles.quickWrap} onPress={onOpenGalaxy} accessibilityRole="button" accessibilityLabel="星图漫游">
+          <View style={styles.quickCard}>
+            <View style={[styles.quickIcon, { backgroundColor: "#EFEBFF" }]}><Ionicons name="planet" size={22} color={colors.violet} /></View>
+            <Text style={styles.quickTitle}>星图漫游</Text>
+            <Text style={styles.quickSub} numberOfLines={1}>3 万篇的星系</Text>
           </View>
         </PressableScale>
-        <PressableScale
-          wrapStyle={styles.tileWrap}
-          onPress={() => onOpenLibrary("corpus")}
-          scaleTo={0.985}
-          accessibilityRole="button"
-          accessibilityLabel={"论文语料库，内置 " + corpusCount + " 篇论文摘要"}
-        >
-          <View style={styles.tile}>
-            <View style={[styles.tileBar, { backgroundColor: colors.indigo }]} />
-            <View style={styles.tileTop}>
-              <Text style={styles.tileLabel}>论文语料库</Text>
-              <Ionicons name="library-outline" size={18} color={colors.ink3} />
-            </View>
-            <Text style={styles.tileNum}>{corpusCount.toLocaleString("en-US")}</Text>
-            <Text style={styles.tileSub}>篇论文摘要 · 内置</Text>
+        <PressableScale wrapStyle={styles.quickWrap} onPress={() => onOpenLibrary("memory")} accessibilityRole="button" accessibilityLabel="导入笔记">
+          <View style={styles.quickCard}>
+            <View style={[styles.quickIcon, { backgroundColor: colors.successSoft }]}><Ionicons name="document-text" size={22} color={colors.success} /></View>
+            <Text style={styles.quickTitle}>导入笔记</Text>
+            <Text style={styles.quickSub} numberOfLines={1}>{memoryLoaded ? memoryCount + " 条" : "读取中…"}</Text>
+          </View>
+        </PressableScale>
+        <PressableScale wrapStyle={styles.quickWrap} onPress={onOpenModel} accessibilityRole="button" accessibilityLabel="端侧模型">
+          <View style={styles.quickCard}>
+            <View style={[styles.quickIcon, { backgroundColor: colors.mossSoft }]}><Ionicons name="hardware-chip" size={22} color={colors.moss} /></View>
+            <Text style={styles.quickTitle}>端侧模型</Text>
+            <Text style={styles.quickSub} numberOfLines={1}>{modelLabel}</Text>
           </View>
         </PressableScale>
       </FadeIn>
 
-      <FadeIn delay={140}>
-        <Text style={[type.overline, styles.section]}>试着问</Text>
-        <View style={styles.list}>
-          {SUGGESTIONS.map((s, i) => (
-            <PressableScale
-              key={s}
-              onPress={() => onAsk(s)}
-              scaleTo={0.985}
-              style={[styles.sugg, i > 0 && styles.suggDivider]}
-              pressedStyle={{ backgroundColor: colors.sunken }}
-              accessibilityRole="button"
-              accessibilityLabel={"提问：" + s}
-            >
-              <Text style={styles.suggText}>{s}</Text>
-              <Ionicons name="arrow-forward" size={16} color={colors.ink3} />
+      {recent && recent.length > 0 ? (
+        <FadeIn delay={110}>
+          <View style={styles.sectionRow}>
+            <Text style={styles.sectionTitle}>最近对话</Text>
+            {onAllHistory ? <PressableScale onPress={onAllHistory} accessibilityRole="button" accessibilityLabel="全部历史对话"><Text style={styles.sectionMore}>全部 ›</Text></PressableScale> : null}
+          </View>
+          <View style={styles.recentCard}>
+            {recent.slice(0, 2).map((t, i) => (
+              <PressableScale key={t.id} onPress={() => onOpenThread?.(t.id)} style={[styles.recentRow, i > 0 && styles.recentDivider]} accessibilityRole="button" accessibilityLabel={"继续对话：" + t.title}>
+                <View style={styles.recentDot}><Ionicons name="chatbubble-ellipses" size={16} color={colors.moss} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.recentTitle} numberOfLines={1}>{t.title}</Text>
+                  <Text style={styles.recentMeta}>{formatImportedAt(t.updatedAt)}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={16} color="#C4C8D0" />
+              </PressableScale>
+            ))}
+          </View>
+        </FadeIn>
+      ) : null}
+
+      <FadeIn delay={150}>
+        <Text style={[styles.sectionTitle, { marginTop: space.xxl }]}>试试这样问</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggRow}>
+          {SUGGESTIONS.map(([a, b]) => (
+            <PressableScale key={a} onPress={() => onAsk(a + b)} style={styles.suggCard} pressedStyle={{ backgroundColor: colors.mossTint }} accessibilityRole="button" accessibilityLabel={"提问：" + a + b}>
+              <Text style={styles.suggA} numberOfLines={2}>{a}</Text>
+              <Text style={styles.suggB} numberOfLines={2}>{b}</Text>
             </PressableScale>
           ))}
-        </View>
+        </ScrollView>
       </FadeIn>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingTop: space.lg },
-  heroTitle: { fontSize: 34, lineHeight: 42, fontWeight: "600", letterSpacing: -0.2, color: colors.ink, fontFamily: type.serif.fontFamily },
-  heroLede: { fontSize: 15, lineHeight: 23, color: colors.ink2, marginTop: space.md, maxWidth: 520 },
-  heroMeta: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 14 },
-  heroMetaText: { fontSize: 13, fontWeight: "600", color: colors.ink2 },
-  rule: { height: 1, backgroundColor: colors.line, marginTop: space.lg },
+  wrap: { paddingTop: space.sm },
+  brandCard: { borderRadius: 20, padding: space.lg, minHeight: 176, overflow: "hidden" },
+  logo: { width: 30, height: 30, borderRadius: 8, marginRight: 8 },
+  brandHead: { flexDirection: "row", alignItems: "center" },
+  brandName: { fontSize: 26, lineHeight: 32, fontWeight: "700", color: colors.white },
+  brandTag: { marginLeft: 10, fontSize: 15, fontWeight: "500", color: "rgba(255,255,255,0.7)" },
+  brandLine: { marginTop: 14, fontSize: 15, lineHeight: 22, color: "rgba(255,255,255,0.86)" },
+  brandChips: { flexDirection: "row", gap: 8, marginTop: 16 },
+  stateChip: { height: 26, paddingHorizontal: 10, borderRadius: 13, borderWidth: 1, borderColor: "rgba(240,180,41,0.7)", justifyContent: "center" },
+  stateChipText: { fontSize: 12, fontWeight: "700", color: "#F0B429" },
+  ghostChip: { height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: "rgba(255,255,255,0.12)", justifyContent: "center" },
+  ghostChipText: { fontSize: 12, fontWeight: "500", color: "rgba(255,255,255,0.8)" },
 
-  tiles: { flexDirection: "row", gap: space.md, marginTop: space.lg },
-  tileWrap: { flex: 1 },
-  tile: { backgroundColor: colors.paper, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, padding: space.lg, minHeight: 132 },
-  tileBar: { position: "absolute", left: 0, top: 14, bottom: 14, width: 3, borderTopRightRadius: 2, borderBottomRightRadius: 2 },
-  tileTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  tileLabel: { fontSize: 13, fontWeight: "600", color: colors.ink2 },
-  tileNum: { fontSize: 34, lineHeight: 40, fontWeight: "600", color: colors.ink, fontFamily: type.serif.fontFamily, marginTop: space.md },
-  tileSub: { fontSize: 12, color: colors.ink3, marginTop: 2 },
+  quickRow: { flexDirection: "row", gap: 10, marginTop: space.lg },
+  quickWrap: { flex: 1 },
+  quickCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 12, gap: 6 },
+  quickIcon: { width: 40, height: 40, borderRadius: 12, alignItems: "center", justifyContent: "center", marginBottom: 4 },
+  quickTitle: { fontSize: 14, lineHeight: 19, fontWeight: "700", color: colors.ink },
+  quickSub: { fontSize: 12, lineHeight: 16, color: colors.ink3 },
 
-  section: { marginTop: space.xxl, marginBottom: space.sm, marginLeft: 2 },
-  list: { backgroundColor: colors.paper, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, overflow: "hidden" },
-  sugg: { flexDirection: "row", alignItems: "center", gap: space.md, paddingHorizontal: space.lg, paddingVertical: 15 },
-  suggDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.lineStrong },
-  suggText: { flex: 1, fontSize: 15, color: colors.ink, fontWeight: "500" },
+  sectionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: space.xxl, marginBottom: 8 },
+  sectionTitle: { fontSize: 13, fontWeight: "700", color: colors.ink3, marginBottom: 8 },
+  sectionMore: { fontSize: 13, fontWeight: "700", color: colors.moss },
+  recentCard: { backgroundColor: colors.surface, borderRadius: 16, overflow: "hidden" },
+  recentRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  recentDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line },
+  recentDot: { width: 32, height: 32, borderRadius: 10, backgroundColor: colors.mossSoft, alignItems: "center", justifyContent: "center" },
+  recentTitle: { fontSize: 15, lineHeight: 20, fontWeight: "600", color: colors.ink },
+  recentMeta: { fontSize: 12, lineHeight: 16, color: colors.ink3, marginTop: 2 },
+
+  suggRow: { gap: 10, paddingRight: 4, paddingBottom: 2 },
+  suggCard: { width: 200, minHeight: 64, backgroundColor: colors.surface, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, justifyContent: "center" },
+  suggA: { fontSize: 14, lineHeight: 19, fontWeight: "700", color: colors.ink },
+  suggB: { fontSize: 13, lineHeight: 18, color: colors.ink3 },
 });
