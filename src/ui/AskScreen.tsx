@@ -2,9 +2,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import {
+  Animated,
   BackHandler,
+  Easing,
   Keyboard,
   LayoutAnimation,
   Platform,
@@ -30,7 +32,7 @@ import HistorySheet from "./parts/HistorySheet.tsx";
 import TabBar, { type AppTab } from "./parts/TabBar.tsx";
 import ProfileTab from "./parts/ProfileTab.tsx";
 import Galaxy from "./parts/Galaxy";
-import { IconButton, PressableScale } from "./components.tsx";
+import { IconButton, NATIVE_DRIVER, PressableScale } from "./components.tsx";
 import { SCOPE_LABELS } from "./format.ts";
 import { useCorpusUpdate, useLocalLlm, useMemoryLibrary } from "./hooks.ts";
 import { LibraryPane, type LibraryTab } from "./parts/LibrarySheet.tsx";
@@ -64,6 +66,33 @@ function useKeyboardInset(safeBottom: number) {
   const resized = Platform.OS === "android" && baseH.current > 0 && rootH < baseH.current - 40;
   const inset = kb > 0 && !resized ? Math.max(0, kb - safeBottom) : 0;
   return { inset, keyboardOpen: kb > 0, onRootLayout };
+}
+
+/** biotriage page-transition: new page fades in with a .992→1 scale over 340ms cubic-bezier(.22,.7,.18,1), old fades out in 260ms. */
+function TabPanel({ active, scale = true, style, children }: { active: boolean; scale?: boolean; style?: object; children: ReactNode }) {
+  const v = useRef(new Animated.Value(active ? 1 : 0)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; v.setValue(active ? 1 : 0); return; }
+    v.stopAnimation();
+    if (active) {
+      v.setValue(0);
+      Animated.timing(v, { toValue: 1, duration: 340, easing: Easing.bezier(0.22, 0.7, 0.18, 1), useNativeDriver: NATIVE_DRIVER }).start();
+    } else {
+      Animated.timing(v, { toValue: 0, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: NATIVE_DRIVER }).start();
+    }
+  }, [active, v]);
+  const animStyle = scale ? { opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.992, 1] }) }] } : { opacity: v };
+  return (
+    <Animated.View
+      pointerEvents={active ? "auto" : "none"}
+      accessibilityElementsHidden={!active}
+      importantForAccessibility={active ? "auto" : "no-hide-descendants"}
+      style={[StyleSheet.absoluteFill, styles.panel, style, animStyle, { zIndex: active ? 2 : 1 }]}
+    >
+      {children}
+    </Animated.View>
+  );
 }
 
 export default function AskScreen() {
@@ -292,8 +321,9 @@ export default function AskScreen() {
     <View style={styles.root} onLayout={(e) => kb.onRootLayout(e.nativeEvent.layout.height)}>
       <StatusBar style={tab === "galaxy" ? "light" : "dark"} />
       <View style={[styles.column, { paddingLeft: insets.left, paddingRight: insets.right }]}>
+        <View style={styles.stack}>
         {/* ---------- 问答 ---------- */}
-        <View style={[styles.panel, tab !== "chat" && styles.hidden]}>
+        <TabPanel active={tab === "chat"}>
           <View style={[styles.top, { paddingTop: insets.top + 6 }]}>
             <IconButton icon="time-outline" label="历史对话" onPress={() => setHistoryOpen(true)} />
             <Pressable style={styles.titleBtn} onPress={() => { Keyboard.dismiss(); setModelOpen(true); }} accessibilityRole="button" accessibilityLabel={"当前模式：" + modeLabel + "，点击切换端侧模型"}>
@@ -401,24 +431,24 @@ export default function AskScreen() {
               </View>
             </View>
           </View>
-        </View>
+        </TabPanel>
 
         {/* ---------- 星图 ---------- */}
-        <View style={[styles.panel, styles.galaxyPanel, tab !== "galaxy" && styles.hidden]}>
+        <TabPanel active={tab === "galaxy"} scale={false} style={styles.galaxyPanel}>
           <View style={{ height: insets.top, backgroundColor: "#0B1026" }} />
           <Galaxy fill version={corpus.stats.total + ":" + (corpus.stats.updatedAt ?? 0)} />
-        </View>
+        </TabPanel>
 
         {/* ---------- 文库 ---------- */}
-        <View style={[styles.panel, tab !== "library" && styles.hidden]}>
+        <TabPanel active={tab === "library"}>
           <View style={[styles.bigHead, { paddingTop: insets.top + 10 }]}><Text style={type.display}>文库</Text></View>
           <ScrollView contentContainerStyle={styles.pageBody} showsVerticalScrollIndicator={false}>
             <LibraryPane tab={libTab} onTab={setLibTab} library={library} corpus={corpus} onAskIn={askIn} />
           </ScrollView>
-        </View>
+        </TabPanel>
 
         {/* ---------- 我的 ---------- */}
-        <View style={[styles.panel, tab !== "profile" && styles.hidden]}>
+        <TabPanel active={tab === "profile"}>
           <View style={[styles.bigHead, { paddingTop: insets.top + 10 }]}><Text style={type.display}>我的</Text></View>
           <ScrollView contentContainerStyle={styles.pageBody} showsVerticalScrollIndicator={false}>
             <ProfileTab
@@ -433,6 +463,7 @@ export default function AskScreen() {
               onOpenLibrary={() => openLibrary("corpus")}
             />
           </ScrollView>
+        </TabPanel>
         </View>
       </View>
 
@@ -450,7 +481,7 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   column: { flex: 1, width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center", backgroundColor: colors.bg },
   panel: { flex: 1, backgroundColor: colors.bg },
-  hidden: { display: "none" },
+  stack: { flex: 1, overflow: "hidden" },
   galaxyPanel: { backgroundColor: "#0B1026" },
 
   top: { flexDirection: "row", alignItems: "center", paddingHorizontal: 6, paddingBottom: 6, backgroundColor: colors.bg },
