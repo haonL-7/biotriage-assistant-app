@@ -12,6 +12,7 @@ const SCRIPT = `var DATA = __DATA__;
   var hud=document.getElementById('hud'), hint=document.getElementById('hint');
   var W=0,H=0,dpr=1, baseScale=1, maxR=1, bg=null;
   var CAM=900;
+  var zoomGoal=1, inertiaX=0, inertiaY=0, lastVX=0, lastVY=0, moveT=0, lastTick=0;
   var cam={rotX:-0.62, rotY:0.5, zoom:1, tx:0, ty:0, tz:0};
   var tween=null, focus=-1, selected=null, pulseT0=0;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -90,7 +91,7 @@ const SCRIPT = `var DATA = __DATA__;
     cam.zoom=f.zoom+(to.zoom-f.zoom)*e + tween.dip*Math.sin(Math.PI*e);
     cam.tx=f.tx+(to.tx-f.tx)*e; cam.ty=f.ty+(to.ty-f.ty)*e; cam.tz=f.tz+(to.tz-f.tz)*e;
     dirty=true;
-    if(t>=1){ var done=tween.onDone; tween=null; if(done) done(); }
+    if(t>=1){ var done=tween.onDone; tween=null; zoomGoal=cam.zoom; if(done) done(); }
   }
   function zoomFor(cl){ return Math.min(9, Math.max(1.2, 0.40*Math.min(W,H)/(cl.radius*baseScale))); }
   function faceOnTarget(cl, prevFocus){
@@ -120,7 +121,7 @@ const SCRIPT = `var DATA = __DATA__;
     startTween(to, reduce?160:700, 0, function(){ selected=idx; pulseT0=performance.now(); showTip(p); dirty=true; });
   }
   function unfocus(){ focus=-1; selected=null; hideTip(); crumb.style.display='none'; hud.textContent=pad(total)+' 篇 · '+cls.length+' 个星系';
-    startTween({rotX:-0.62, rotY:cam.rotY, zoom:1, tx:0, ty:0, tz:0}, reduce?160:700, 0, null);
+    startTween({rotX:-0.62, rotY:cam.rotY, zoom:1, tx:0, ty:0, tz:0}, reduce?160:700, 0, null); zoomGoal=1;
   }
 
   // ---------- drawing ----------
@@ -166,8 +167,10 @@ const SCRIPT = `var DATA = __DATA__;
       var dim2=(focus>=0 && p.c!==focus)?0.15:1;
       var tier=p.d ? 0 : (p.m|0);
       var base = tier===0? 5.5 : tier===1? 8.5 : 12.0;
-      var sz=base*Math.pow(Math.max(0.6,Math.min(1.6,f)),0.8);
-      var alpha=(p.d?0.3:tier===0?0.4:tier===1?0.58:0.82) * Math.max(0.35, Math.min(1, 0.45+0.55*f)) * dim2;
+      var zc=Math.max(0.4, Math.min(12, cam.zoom));
+      var zsc=Math.min(4.2, Math.pow(zc, 0.62));
+      var sz=base*Math.pow(Math.max(0.6,Math.min(1.6,f)),0.8)*zsc;
+      var alpha=(p.d?0.3:tier===0?0.4:tier===1?0.58:0.82) * Math.max(0.35, Math.min(1, 0.45+0.55*f)) * dim2 * Math.pow(zc, -0.16);
       if(!p.d && tier===2 && !reduce){ alpha *= 1-0.18*(0.5+0.5*Math.sin(tsec*6.283/p.pd*1000+p.ph)); }
       ctx.globalAlpha=Math.max(0,Math.min(1,alpha));
       ctx.drawImage(spriteFor(p.c, tier), X-sz/2, Y-sz/2, sz, sz);
@@ -216,13 +219,18 @@ const SCRIPT = `var DATA = __DATA__;
   // ---------- tick ----------
   function tick(ts){
     if(!document.hidden){
-      if(tween) applyTween(ts);
+      var dt = lastTick ? Math.min(0.05, (ts-lastTick)/1000) : 0.016; lastTick=ts;
+      if(tween){ applyTween(ts); zoomGoal=cam.zoom; }
+      else {
+        if(Math.abs(zoomGoal-cam.zoom)>0.0004){ cam.zoom += (zoomGoal-cam.zoom)*(1-Math.exp(-dt/0.085)); dirty=true; }
+        if(inertiaX || inertiaY){ cam.rotY += inertiaY*dt; cam.rotX=Math.max(-1.45, Math.min(1.45, cam.rotX+inertiaX*dt)); var decay=Math.exp(-dt/0.28); inertiaX*=decay; inertiaY*=decay; if(Math.abs(inertiaX)+Math.abs(inertiaY)<0.03){ inertiaX=0; inertiaY=0; } dirty=true; }
+      }
       var idle=Date.now()-lastInput;
-      var autoSpin = !reduce && !dragging && focus<0 && idle<90000;
-      var fast = !!tween || dragging;
+      var autoSpin = !reduce && !dragging && focus<0 && idle>1200 && idle<90000 && !tween;
+      var fast = !!tween || dragging || Math.abs(zoomGoal-cam.zoom)>0.0004 || inertiaX!==0 || inertiaY!==0;
       if(autoSpin && ts-lastDraw > (fast? 0 : 33)){ cam.rotY += spin*Math.min(0.1, (ts-lastDraw)/1000); dirty=true; }
-      if(!hintGone && Date.now()-lastInput>5000 && focus<0 && selected==null){ hintGone=true; hint.style.opacity='0'; }
-      if(dirty || tween || dragging){ draw(ts); lastDraw=ts; dirty=false; }
+      if(!hintGone && idle>5000 && focus<0 && selected==null){ hintGone=true; hint.style.opacity='0'; }
+      if(dirty || tween || dragging || fast){ draw(ts); lastDraw=ts; dirty=false; }
     }
     requestAnimationFrame(tick);
   }
@@ -250,12 +258,12 @@ const SCRIPT = `var DATA = __DATA__;
   function select(idx){ if(idx==null){ selected=null; hideTip(); dirty=true; emit({type:'select', id:null}); return; } selected=idx; pulseT0=performance.now(); var p=pts[idx]; showTip(p); dirty=true; emit({type:'select', id:p.i, title:p.t, domain:cls[p.c].domain, year:p.yr||null}); }
   var pointers={}, drag=null, pinch=null, moved=0, down=false, lastTap=0;
   function firstPointer(){ var k=Object.keys(pointers); return k.length? pointers[k[0]] : null; }
-  cv.addEventListener('pointerdown', function(e){ pointers[e.pointerId]={x:e.clientX,y:e.clientY}; try{cv.setPointerCapture(e.pointerId);}catch(_){ } lastInput=Date.now(); if(!down){ down=true; emit({type:'drag', on:true}); } moved=0; if(Object.keys(pointers).length===1){ drag={x:e.clientX,y:e.clientY}; } else { var a=pointers[Object.keys(pointers)[0]], b=pointers[Object.keys(pointers)[1]]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}; drag=null; } });
-  cv.addEventListener('pointermove', function(e){ if(!pointers[e.pointerId]) return; pointers[e.pointerId]={x:e.clientX,y:e.clientY}; lastInput=Date.now(); if(pinch){ var ids=Object.keys(pointers); if(ids.length<2) return; var a=pointers[ids[0]], b=pointers[ids[1]]; var d=Math.hypot(a.x-b.x,a.y-b.y); cam.zoom=Math.max(0.5, Math.min(12, cam.zoom*(d/Math.max(1,pinch.d)))); pinch.d=d; dirty=true; return; } if(drag){ var dx=e.clientX-drag.x, dy=e.clientY-drag.y; moved+=Math.abs(dx)+Math.abs(dy); cam.rotY+=dx*0.008; cam.rotX=Math.max(-1.45, Math.min(1.45, cam.rotX+dy*0.008)); drag={x:e.clientX,y:e.clientY}; dirty=true; } });
-  function up(e){ delete pointers[e.pointerId]; if(pinch && Object.keys(pointers).length<2){ pinch=null; var p=firstPointer(); drag=p? {x:p.x,y:p.y} : null; if(Object.keys(pointers).length===0){ down=false; emit({type:'drag', on:false}); } return; } if(Object.keys(pointers).length===0){ if(down){ down=false; emit({type:'drag', on:false}); } if(drag && moved<8){ var b=cv.getBoundingClientRect(); var mx=e.clientX-b.left, my=e.clientY-b.top; var st=pickStar(mx,my); if(st>=0){ select(st); drag=null; return; } var gc=pickGalaxy(mx,my); var now=Date.now(); var dbl=now-lastTap<300; lastTap=now; if(gc>=0){ focusGalaxy(gc); } else { if(dbl && focus>=0) unfocus(); else if(selected!=null) select(null); else if(focus>=0) unfocus(); } } drag=null; } }
+  cv.addEventListener('pointerdown', function(e){ inertiaX=0; inertiaY=0; lastVX=0; lastVY=0; moveT=performance.now(); if(!tween) zoomGoal=cam.zoom; pointers[e.pointerId]={x:e.clientX,y:e.clientY}; try{cv.setPointerCapture(e.pointerId);}catch(_){ } lastInput=Date.now(); if(!down){ down=true; emit({type:'drag', on:true}); } moved=0; if(Object.keys(pointers).length===1){ drag={x:e.clientX,y:e.clientY}; } else { var a=pointers[Object.keys(pointers)[0]], b=pointers[Object.keys(pointers)[1]]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}; drag=null; } });
+  cv.addEventListener('pointermove', function(e){ if(!pointers[e.pointerId]) return; pointers[e.pointerId]={x:e.clientX,y:e.clientY}; lastInput=Date.now(); if(pinch){ var ids=Object.keys(pointers); if(ids.length<2) return; var a=pointers[ids[0]], b=pointers[ids[1]]; var d=Math.hypot(a.x-b.x,a.y-b.y); zoomGoal=Math.max(0.5, Math.min(12, zoomGoal*(d/Math.max(1,pinch.d)))); pinch.d=d; dirty=true; return; } if(drag){ var dx=e.clientX-drag.x, dy=e.clientY-drag.y; moved+=Math.abs(dx)+Math.abs(dy); var nowM=performance.now(); var dtm=Math.max(0.008, (nowM-moveT)/1000); moveT=nowM; lastVY=Math.max(-6,Math.min(6,(dx*0.008)/dtm)); lastVX=Math.max(-4,Math.min(4,(dy*0.008)/dtm)); cam.rotY+=dx*0.008; cam.rotX=Math.max(-1.45, Math.min(1.45, cam.rotX+dy*0.008)); drag={x:e.clientX,y:e.clientY}; dirty=true; } });
+  function up(e){ delete pointers[e.pointerId]; if(pinch && Object.keys(pointers).length<2){ pinch=null; inertiaX=0; inertiaY=0; var p=firstPointer(); drag=p? {x:p.x,y:p.y} : null; if(Object.keys(pointers).length===0){ down=false; emit({type:'drag', on:false}); } return; } if(Object.keys(pointers).length===0){ if(down){ down=false; emit({type:'drag', on:false}); } if(drag && moved<8){ var b=cv.getBoundingClientRect(); var mx=e.clientX-b.left, my=e.clientY-b.top; var st=pickStar(mx,my); if(st>=0){ select(st); drag=null; return; } var gc=pickGalaxy(mx,my); var now=Date.now(); var dbl=now-lastTap<300; lastTap=now; if(gc>=0){ focusGalaxy(gc); } else { if(dbl && focus>=0) unfocus(); else if(selected!=null) select(null); else if(focus>=0) unfocus(); } } if(drag && moved>=8){ inertiaX=lastVX; inertiaY=lastVY; } drag=null; } }
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   cv.addEventListener('dblclick', function(){ if(focus>=0) unfocus(); });
-  cv.addEventListener('wheel', function(e){ e.preventDefault(); lastInput=Date.now(); cam.zoom=Math.max(0.5, Math.min(12, cam.zoom*Math.exp(-e.deltaY*0.0012))); dirty=true; }, {passive:false});
+  cv.addEventListener('wheel', function(e){ e.preventDefault(); lastInput=Date.now(); if(!tween) zoomGoal=Math.max(0.5, Math.min(12, zoomGoal*Math.exp(-e.deltaY*0.0012))); dirty=true; }, {passive:false});
   crumbBack.addEventListener('click', function(){ if(focus>=0) unfocus(); });
   window.addEventListener('resize', function(){ resize(); });
   window.__galaxy={ fly: function(p){ if(!p) return; var idx=-1; for (var i=0;i<pts.length;i++){ if(pts[i].i===p.id){ idx=i; break; } } if(idx<0){ pts.push({x:p.x,y:p.y,z:p.z,c:p.c,i:p.id,t:p.t,yr:p.yr,m:2,k:0.5,ph:0,pd:3200}); projected.length=pts.length; idx=pts.length-1; } hideTip(); selected=null; focusGalaxy(p.c, idx); }, reset:function(){ if(focus>=0) unfocus(); } };
