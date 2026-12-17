@@ -1,38 +1,75 @@
 // Embedded galaxy viewer for web: same HTML page rendered in an iframe (react-native-webview has no web build).
-import { createElement, useEffect, useMemo, useRef } from "react";
+// RN → page messages go through iframe.contentWindow.postMessage, queued until the page reports `ready`.
+import { createElement, useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react";
 import { View } from "react-native";
 import { getCorpusDocs } from "../../data/corpus.ts";
 import { domainLabel } from "../format.ts";
-import { buildGalaxy } from "../galaxy.ts";
+import { buildGalaxy, type GalaxyHandle, type GalaxyInMsg, type GalaxySelection } from "../galaxy.ts";
 import { buildGalaxyHtml } from "../galaxyHtml.ts";
 import { radius } from "../theme.ts";
 
-export interface GalaxySelection { id: string; title: string; domain: string; year: number | null; }
-export interface GalaxyProps { height?: number; fill?: boolean; version?: string; onSelect?: (s: GalaxySelection | null) => void; }
+export type { GalaxyHandle, GalaxySelection };
+export interface GalaxyProps {
+  height?: number; fill?: boolean; version?: string;
+  onSelect?: (s: GalaxySelection | null) => void;
+  onInteractionChange?: (active: boolean) => void;
+  onFocusChange?: (c: number) => void;
+  ref?: Ref<GalaxyHandle>;
+}
 
-export default function Galaxy({ height = 320, fill, version, onSelect }: GalaxyProps) {
-  const html = useMemo(() => {
+export default function Galaxy({ height = 320, fill, version, onSelect, onInteractionChange, onFocusChange, ref }: GalaxyProps) {
+  const { html, label } = useMemo(() => {
     const data = buildGalaxy(getCorpusDocs());
     const labels: Record<string, string> = {};
     for (const c of data.clusters) labels[c.domain] = domainLabel(c.domain);
-    return buildGalaxyHtml({ ...data, labels });
+    return {
+      html: buildGalaxyHtml({ ...data, labels }),
+      label: "语料星图：" + data.total + " 篇论文，" + data.clusters.length + " 个领域，可拖动旋转、点星系放大",
+    };
   }, [version]);
 
   const frameRef = useRef<HTMLIFrameElement | null>(null);
+  const ready = useRef(false);
+  const queue = useRef<GalaxyInMsg[]>([]);
+  const cfg = useRef<GalaxyInMsg | null>(null);
+  const cbs = useRef({ onSelect, onInteractionChange, onFocusChange });
+  cbs.current = { onSelect, onInteractionChange, onFocusChange };
+  useEffect(() => { ready.current = false; }, [html]);
+
+  const post = (m: GalaxyInMsg) => { frameRef.current?.contentWindow?.postMessage(m, "*"); };
+
+  useImperativeHandle(ref, () => ({
+    send(msg: GalaxyInMsg) {
+      if (msg.type === "config") cfg.current = { ...(cfg.current ?? {}), ...msg };
+      if (ready.current) post(msg);
+      else if (msg.type !== "config") queue.current = [...queue.current.filter((m) => m.type !== msg.type), msg];
+    },
+  }), []);
 
   useEffect(() => {
     const onMsg = (ev: MessageEvent) => {
       if (!frameRef.current || ev.source !== frameRef.current.contentWindow) return;
       const d = ev.data;
-      if (!d || typeof d !== "object" || d.type !== "select") return;
-      onSelect?.(d.id ? { id: String(d.id), title: String(d.title ?? ""), domain: String(d.domain ?? ""), year: typeof d.year === "number" ? d.year : null } : null);
+      if (!d || typeof d !== "object") return;
+      if (d.type === "ready") {
+        ready.current = true;
+        const pending = [...(cfg.current ? [cfg.current] : []), ...queue.current];
+        queue.current = [];
+        pending.forEach(post);
+      }
+      if (d.type === "select") cbs.current.onSelect?.(d.id ? { id: String(d.id), title: String(d.title ?? ""), domain: String(d.domain ?? ""), year: typeof d.year === "number" ? d.year : null } : null);
+      if (d.type === "drag") cbs.current.onInteractionChange?.(d.on === true);
+      if (d.type === "focus") cbs.current.onFocusChange?.(typeof d.c === "number" ? d.c : -1);
     };
     if (typeof window !== "undefined") window.addEventListener("message", onMsg);
     return () => { if (typeof window !== "undefined") window.removeEventListener("message", onMsg); };
-  }, [onSelect]);
+  }, []);
 
   return (
-    <View style={fill ? { flex: 1, overflow: "hidden", backgroundColor: "#050E19" } : { height, borderRadius: radius.lg, overflow: "hidden", backgroundColor: "#050E19" }}>
+    <View
+      style={fill ? { flex: 1, overflow: "hidden", backgroundColor: "#050E19" } : { height, borderRadius: radius.lg, overflow: "hidden", backgroundColor: "#050E19" }}
+      accessibilityLabel={label}
+    >
       {createElement("iframe", {
         title: "corpus galaxy",
         ref: frameRef,

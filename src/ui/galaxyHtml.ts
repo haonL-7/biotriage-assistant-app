@@ -15,6 +15,7 @@ const SCRIPT = `var DATA = __DATA__;
   var zoomGoal=1, inertiaX=0, inertiaY=0, lastVX=0, lastVY=0, moveT=0, lastTick=0;
   var cam={rotX:-0.62, rotY:0.5, zoom:1, tx:0, ty:0, tz:0};
   var tween=null, focus=-1, selected=null, pulseT0=0;
+  var tipOn=true, topInset=0, bottomInset=0, shownLabels={};
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var pts=DATA.points, cls=DATA.clusters, labels=DATA.labels||{}, total=DATA.total||pts.length;
   var projected=new Array(pts.length);
@@ -109,7 +110,9 @@ const SCRIPT = `var DATA = __DATA__;
   function focusGalaxy(c, thenFly){
     var prev=focus;
     if(prev===c && thenFly==null){ unfocus(); return; }
-    focus=c; selected=null; pulseT0=0; hideTip();
+    if(selected!=null) emit({type:'select', id:null});
+    focus=c; selected=null; pulseT0=0; hideTip(); inertiaX=0; inertiaY=0;
+    if(prev!==c) emit({type:'focus', c:c});
     var cl=cls[c]; var tg=faceOnTarget(cl, prev);
     crumb.style.display='flex'; crumbName.textContent='· '+(labels[cl.domain]||cl.domain)+' '+pad(cl.count)+' 篇';
     hud.textContent=(labels[cl.domain]||cl.domain)+' · '+pad(cl.count)+' 篇';
@@ -118,9 +121,10 @@ const SCRIPT = `var DATA = __DATA__;
   function flyToStar(idx){
     var p=pts[idx]; var cl=cls[p.c];
     var to={rotX:cam.rotX, rotY:cam.rotY, zoom:Math.min(12, zoomFor(cl)*1.25), tx:p.x, ty:p.y, tz:p.z};
-    startTween(to, reduce?160:700, 0, function(){ selected=idx; pulseT0=performance.now(); showTip(p); dirty=true; });
+    startTween(to, reduce?160:700, 0, function(){ select(idx); });
   }
-  function unfocus(){ focus=-1; selected=null; hideTip(); crumb.style.display='none'; hud.textContent=pad(total)+' 篇 · '+cls.length+' 个星系';
+  function unfocus(){ if(selected!=null) emit({type:'select', id:null}); if(focus>=0) emit({type:'focus', c:-1});
+    focus=-1; selected=null; hideTip(); inertiaX=0; inertiaY=0; crumb.style.display='none'; hud.textContent=pad(total)+' 篇 · '+cls.length+' 个星系';
     startTween({rotX:-0.62, rotY:cam.rotY, zoom:1, tx:0, ty:0, tz:0}, reduce?160:700, 0, null); zoomGoal=1;
   }
 
@@ -187,14 +191,18 @@ const SCRIPT = `var DATA = __DATA__;
   }
   function drawLabels(){
     labelBoxes=[];
-    var arr=cls.map(function(cl,i){ var C=project(cl); return {i:i, C:C, cl:cl}; }).sort(function(a,b){ return b.C.f-a.C.f; });
+    // priority: nearer galaxies first, bigger domains break near-ties; labels shown last frame get a small bonus (no flicker while spinning)
+    var maxC=1; for (var m0=0;m0<cls.length;m0++) if(cls[m0].count>maxC) maxC=cls[m0].count;
+    var arr=cls.map(function(cl,i){ var C=project(cl); return {i:i, C:C, cl:cl, pr:C.f*(0.8+0.2*Math.sqrt(cl.count/maxC))+(shownLabels[i]?0.06:0)}; }).sort(function(a,b){ return (b.pr-a.pr) || (a.i-b.i); });
+    var nowShown={};
     ctx.textAlign='center'; ctx.textBaseline='alphabetic'; ctx.globalCompositeOperation='source-over';
     for (var k=0;k<arr.length;k++){
       var it=arr[k], cl=it.cl, C=it.C, c=it.i;
       if(focus===c) continue;
+      if(focus>=0 && it.C.z>0) continue;
       var b=basis(cl); var half=Math.sqrt(b.b*b.b+b.d*b.d)*1.35*cl.radius;
-      var lx=C.sx, ly=C.sy+half+22;
-      if(ly>H-18 || lx<40 || lx>W-40) continue;
+      var lx=C.sx, ly=C.sy+Math.min(half, 0.3*Math.min(W,H))+22;
+      if(ly>H-18-bottomInset || ly-16<topInset || lx<40 || lx>W-40) continue;
       var dim=(focus>=0)?0.22:1;
       var fs=12*Math.max(0.9, Math.min(1.1, 0.85+0.15*C.f));
       var name=labels[cl.domain]||cl.domain;
@@ -203,17 +211,19 @@ const SCRIPT = `var DATA = __DATA__;
       var countTxt=pad(cl.count)+' 篇';
       ctx.font='500 12px Georgia,serif';
       var wCount=ctx.measureText(countTxt).width;
-      var box={x:lx-Math.max(wName,wCount)/2-3, y:ly-fs-2, w:Math.max(wName,wCount)+6, h:fs+16};
+      var bw=(focus<0?Math.max(wName,wCount):wName)+10;
+      var box={x:lx-bw/2, y:ly-fs-3, w:bw, h:(focus<0? fs+20 : fs+7)};
       var collide=false;
-      for (var q=0;q<labelBoxes.length;q++){ var o=labelBoxes[q]; if(box.x<o.x+o.w+4 && o.x<box.x+box.w+4 && box.y<o.y+o.h+4 && o.y<box.y+box.h+4){ collide=true; break; } }
+      for (var q=0;q<labelBoxes.length;q++){ var o=labelBoxes[q]; if(box.x<o.x+o.w+8 && o.x<box.x+box.w+8 && box.y<o.y+o.h+6 && o.y<box.y+box.h+6){ collide=true; break; } }
       if(collide) continue;
-      labelBoxes.push(box);
+      labelBoxes.push(box); nowShown[c]=1;
       ctx.globalAlpha=dim; ctx.lineJoin='round'; ctx.lineWidth=2; ctx.strokeStyle='rgba(3,8,15,0.55)';
       ctx.font='600 '+fs+'px -apple-system,"PingFang SC","Noto Sans SC",sans-serif';
       ctx.strokeText(name, lx, ly); ctx.fillStyle='#E6ECF4'; ctx.fillText(name, lx, ly);
       if(focus<0){ ctx.font='500 12px Georgia,serif'; ctx.strokeText(countTxt, lx, ly+13); ctx.fillStyle='rgba(217,190,106,0.85)'; ctx.fillText(countTxt, lx, ly+13); }
       ctx.globalAlpha=1;
     }
+    shownLabels=nowShown;
   }
 
   // ---------- tick ----------
@@ -252,7 +262,7 @@ const SCRIPT = `var DATA = __DATA__;
 
   // ---------- tip / interactions ----------
   function esc(s){ return String(s).replace(/[&<>]/g, function(ch){ return ch==='&'?'&amp;':ch==='<'?'&lt;':'&gt;'; }); }
-  function showTip(p){ tipBar.style.background=cls[p.c].color; tipTitle.textContent=p.t; tipMeta.textContent=(labels[cls[p.c].domain]||cls[p.c].domain)+(p.yr? ' · '+p.yr : ''); tip.style.display='block'; requestAnimationFrame(function(){ tip.style.opacity='1'; tip.style.transform='translateY(0)'; }); }
+  function showTip(p){ if(!tipOn) return; tipBar.style.background=cls[p.c].color; tipTitle.textContent=p.t; tipMeta.textContent=(labels[cls[p.c].domain]||cls[p.c].domain)+(p.yr? ' · '+p.yr : ''); tip.style.display='block'; requestAnimationFrame(function(){ tip.style.opacity='1'; tip.style.transform='translateY(0)'; }); }
   function hideTip(){ tip.style.opacity='0'; tip.style.transform='translateY(8px)'; tip.style.display='none'; }
   function emit(o){ try{ if(window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(o)); else if(window.parent&&window.parent!==window) window.parent.postMessage(o,'*'); }catch(e){} }
   function select(idx){ if(idx==null){ selected=null; hideTip(); dirty=true; emit({type:'select', id:null}); return; } selected=idx; pulseT0=performance.now(); var p=pts[idx]; showTip(p); dirty=true; emit({type:'select', id:p.i, title:p.t, domain:cls[p.c].domain, year:p.yr||null}); }
@@ -266,8 +276,27 @@ const SCRIPT = `var DATA = __DATA__;
   cv.addEventListener('wheel', function(e){ e.preventDefault(); lastInput=Date.now(); if(!tween) zoomGoal=Math.max(0.5, Math.min(12, zoomGoal*Math.exp(-e.deltaY*0.0012))); dirty=true; }, {passive:false});
   crumbBack.addEventListener('click', function(){ if(focus>=0) unfocus(); });
   window.addEventListener('resize', function(){ resize(); });
-  window.__galaxy={ fly: function(p){ if(!p) return; var idx=-1; for (var i=0;i<pts.length;i++){ if(pts[i].i===p.id){ idx=i; break; } } if(idx<0){ pts.push({x:p.x,y:p.y,z:p.z,c:p.c,i:p.id,t:p.t,yr:p.yr,m:2,k:0.5,ph:0,pd:3200}); projected.length=pts.length; idx=pts.length-1; } hideTip(); selected=null; focusGalaxy(p.c, idx); }, reset:function(){ if(focus>=0) unfocus(); } };
-  window.addEventListener('message', function(e){ if(e && e.data && e.data.type==='fly') window.__galaxy.fly(e.data); });
+  window.__galaxy={
+    fly: function(p){ if(!p || !cls[p.c]) return; var idx=-1; for (var i=0;i<pts.length;i++){ if(pts[i].i===p.id){ idx=i; break; } } if(idx<0){ pts.push({x:p.x,y:p.y,z:p.z,c:p.c,i:p.id,t:p.t,yr:p.yr,m:2,k:0.5,ph:0,pd:3200}); projected.length=pts.length; idx=pts.length-1; } lastInput=Date.now(); focusGalaxy(p.c, idx); },
+    focus: function(c){ if(!cls[c]) return; lastInput=Date.now(); focusGalaxy(c); },
+    reset: function(){ lastInput=Date.now(); unfocus(); }
+  };
+  // RN → page: native uses injectJavaScript → __galaxyMsg(m); web iframe uses postMessage (parent only).
+  function handleMsg(m){
+    if(!m || typeof m!=='object') return;
+    if(m.type==='fly') window.__galaxy.fly(m);
+    else if(m.type==='focus') window.__galaxy.focus(m.c|0);
+    else if(m.type==='reset') window.__galaxy.reset();
+    else if(m.type==='deselect'){ if(selected!=null){ selected=null; hideTip(); dirty=true; } }
+    else if(m.type==='config'){
+      if(typeof m.top==='number'){ topInset=Math.max(0,m.top); crumb.style.top=(topInset+6)+'px'; }
+      if(typeof m.bottom==='number'){ bottomInset=Math.max(0,m.bottom); hud.style.bottom=(bottomInset+8)+'px'; hint.style.bottom=(bottomInset+8)+'px'; tip.style.bottom=(bottomInset+28)+'px'; }
+      if(typeof m.tip==='boolean'){ tipOn=m.tip; if(!tipOn) hideTip(); }
+      dirty=true;
+    }
+  }
+  window.__galaxyMsg=handleMsg;
+  window.addEventListener('message', function(e){ if(!e || (e.source && window.parent!==window && e.source!==window.parent)) return; handleMsg(e.data); });
   hud.textContent=pad(total)+' 篇 · '+cls.length+' 个星系';
   resize(); requestAnimationFrame(tick); emit({type:'ready', points:pts.length});
 })();`;

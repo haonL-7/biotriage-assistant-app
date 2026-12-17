@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildGalaxy, galaxyTransform, GALAXY_COLORS, pointForDoc, searchDocs } from "../src/ui/galaxy.ts";
+import { abstractOf, buildGalaxy, flyMessage, galaxyInjectScript, galaxyTransform, GALAXY_COLORS, legendItems, paperMeta, paperQuestion, pointForDoc, searchDocs, shouldSearch } from "../src/ui/galaxy.ts";
 import { buildGalaxyHtml } from "../src/ui/galaxyHtml.ts";
 import type { CorpusDoc } from "../src/core/types.ts";
 
@@ -154,4 +154,59 @@ test("searchDocs: title prefix beats substring, year and domain help, multi-word
   assert.equal(searchDocs(list, "2024").some((h) => h.id === "2"), true);
   const domHits = searchDocs(list, "单细胞", 10, (d) => d === "single-cell-omics" ? "单细胞组学" : d);
   assert.equal(domHits.length, 1); assert.equal(domHits[0].id, "3");
+});
+test("shouldSearch: ≥1 CJK or ≥2 Latin/digits", () => {
+  assert.equal(shouldSearch(""), false);
+  assert.equal(shouldSearch(" a "), false);
+  assert.equal(shouldSearch("ab"), true);
+  assert.equal(shouldSearch("菌"), true);
+  assert.equal(shouldSearch("20"), true);
+  assert.equal(shouldSearch("-+"), false);
+});
+test("searchDocs: cached titles stay correct across queries and a replaced corpus", () => {
+  const a: CorpusDoc[] = [{ id: "1", title: "CRISPR screens", domain: "x", year: 2022 }, { id: "2", title: "Gut flora", domain: "x" }];
+  assert.equal(searchDocs(a, "crispr")[0].id, "1");
+  assert.equal(searchDocs(a, "gut")[0].id, "2");
+  const b: CorpusDoc[] = [{ id: "9", title: "CRISPR base editing", domain: "y" }];
+  assert.deepEqual(searchDocs(b, "crispr").map((h) => h.id), ["9"]);
+  assert.equal(searchDocs(a, "crispr 2022").length, 1);
+});
+test("flyMessage / galaxyInjectScript: payload round-trips and is injection-safe", () => {
+  const list = docs(9);
+  const p = pointForDoc(list, "p4")!;
+  const m = flyMessage(p);
+  assert.equal(m.type, "fly");
+  if (m.type !== "fly") return;
+  assert.equal(m.id, "p4"); assert.equal(m.c, p.c); assert.equal(m.x, p.x);
+  const js = galaxyInjectScript({ ...m, t: "</script><b> x" });
+  assert.ok(js.endsWith("true;"));
+  assert.ok(!js.includes("<"));
+  assert.ok(!js.includes(" "));
+  let got: unknown = null;
+  new Function("window", js)({ __galaxyMsg: (x: unknown) => { got = x; } });
+  assert.equal((got as { t: string }).t, "</script><b> x");
+  assert.doesNotThrow(() => new Function("window", galaxyInjectScript({ type: "reset" }))({}));
+});
+test("legendItems / paperMeta / paperQuestion / abstractOf", () => {
+  const g = buildGalaxy(docs(30));
+  const items = legendItems(g.clusters, (d) => d === "evidence" ? "循证证据" : d);
+  assert.equal(items.length, 3);
+  assert.deepEqual(items.map((i) => i.c), [0, 1, 2]);
+  assert.equal(items.reduce((s, i) => s + i.count, 0), 30);
+  assert.equal(items.find((i) => i.domain === "evidence")!.label, "循证证据");
+  assert.equal(items[0].color, g.clusters[0].color);
+  assert.equal(paperMeta("单细胞组学", 2023), "单细胞组学 · 2023");
+  assert.equal(paperMeta("单细胞组学", null), "单细胞组学");
+  assert.equal(paperMeta("", 2023), "2023");
+  assert.ok(paperQuestion("  Gut   microbiome ").includes("《Gut microbiome》"));
+  assert.equal(paperQuestion("  "), "");
+  assert.equal(abstractOf([{ id: "a", title: "A", abstract: " hi " }], "a"), "hi");
+  assert.equal(abstractOf([{ id: "a", title: "A" }], "a"), "");
+  assert.equal(abstractOf([], "zz"), "");
+});
+test("buildGalaxyHtml: RN → page message handler covers fly/focus/reset/deselect/config", () => {
+  const h = buildGalaxyHtml({ ...buildGalaxy(docs(12)), labels: {} });
+  for (const k of ["__galaxyMsg", "'focus'", "'reset'", "'deselect'", "'config'", "tipOn", "topInset", "shownLabels"]) assert.ok(h.includes(k), k);
+  const m = h.match(/<script>([\s\S]*?)<\/script>/);
+  assert.doesNotThrow(() => new Function(m![1]));
 });

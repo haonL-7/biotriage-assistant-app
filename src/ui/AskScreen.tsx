@@ -31,7 +31,8 @@ import { loadThreads, saveThreads } from "../storage/threadStore.ts";
 import HistorySheet from "./parts/HistorySheet.tsx";
 import TabBar, { type AppTab } from "./parts/TabBar.tsx";
 import ProfileTab from "./parts/ProfileTab.tsx";
-import Galaxy from "./parts/Galaxy";
+import GalaxyTab from "./parts/GalaxyTab.tsx";
+import { paperQuestion } from "./galaxy.ts";
 import { IconButton, NATIVE_DRIVER, PressableScale } from "./components.tsx";
 import { SCOPE_LABELS } from "./format.ts";
 import { useCorpusUpdate, useLocalLlm, useMemoryLibrary } from "./hooks.ts";
@@ -436,7 +437,10 @@ export default function AskScreen() {
         {/* ---------- 星图 ---------- */}
         <TabPanel active={tab === "galaxy"} scale={false} style={styles.galaxyPanel}>
           <View style={{ height: insets.top, backgroundColor: "#0B1026" }} />
-          <Galaxy fill version={corpus.stats.total + ":" + (corpus.stats.updatedAt ?? 0)} />
+          <GalaxyTab
+            version={corpus.stats.total + ":" + (corpus.stats.updatedAt ?? 0)}
+            onAskPaper={(title) => { setTab("chat"); ask(paperQuestion(title), scope === "memory" ? "corpus" : undefined); }}
+          />
         </TabPanel>
 
         {/* ---------- 文库 ---------- */}

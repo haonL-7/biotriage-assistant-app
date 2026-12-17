@@ -229,16 +229,28 @@ function norm(s: string): string {
   return s.normalize("NFKC").toLowerCase().replace(/[\p{P}\p{S}]+/gu, " ").replace(/\s+/g, " ").trim();
 }
 
+// Normalised titles are cached per docs array (30k titles × NFKC/regex per keystroke is the hot path).
+const titleCache = new WeakMap<CorpusDoc[], string[]>();
+function normTitles(docs: CorpusDoc[]): string[] {
+  let t = titleCache.get(docs);
+  if (!t || t.length !== docs.length) { t = docs.map((d) => norm(String(d.title ?? ""))); titleCache.set(docs, t); }
+  return t;
+}
+
 /** Title/domain/year search over the full corpus; multi-word AND, prefix > word-start > substring scoring. */
 export function searchDocs(docs: CorpusDoc[], query: string, limit = 20, domainLabelOf?: (d: string) => string): SearchHit[] {
   const terms = norm(query).split(" ").filter(Boolean);
   if (!terms.length) return [];
   const hits: SearchHit[] = [];
-  for (const d of docs) {
-    const title = norm(String(d.title ?? ""));
+  const titles = normTitles(docs);
+  const domNorm = new Map<string, string>();
+  for (let di = 0; di < docs.length; di++) {
+    const d = docs[di];
+    const title = titles[di];
     if (!title) continue;
     const dom = String(d.domain ?? "other");
-    const domText = norm(domainLabelOf ? domainLabelOf(dom) : dom);
+    let domText = domNorm.get(dom);
+    if (domText === undefined) { domText = norm(domainLabelOf ? domainLabelOf(dom) : dom); domNorm.set(dom, domText); }
     const yr = typeof d.year === "number" ? d.year : undefined;
     let score = 0, ok = true;
     for (const t of terms) {
@@ -253,4 +265,57 @@ export function searchDocs(docs: CorpusDoc[], query: string, limit = 20, domainL
   }
   hits.sort((a, b) => b.score - a.score || (b.year ?? 0) - (a.year ?? 0));
   return hits.slice(0, limit);
+}
+
+// ---------- 星图 Tab: RN ↔ page protocol + pure helpers (shared by Galaxy.tsx / Galaxy.web.tsx / GalaxyTab.tsx) ----------
+
+export interface GalaxySelection { id: string; title: string; domain: string; year: number | null; }
+
+/** RN → page. `focus` toggles (same c again = back to overview); `config` sets overlay insets and the in-canvas tip. */
+export type GalaxyInMsg =
+  | { type: "fly"; id: string; x: number; y: number; z: number; c: number; t: string; yr?: number }
+  | { type: "focus"; c: number }
+  | { type: "reset" }
+  | { type: "deselect" }
+  | { type: "config"; top?: number; bottom?: number; tip?: boolean };
+
+export interface GalaxyHandle { send(msg: GalaxyInMsg): void; }
+
+/** Search gate: ≥1 CJK character or ≥2 Latin letters/digits. */
+export function shouldSearch(q: string): boolean {
+  const s = q.trim();
+  if (/[\u3400-\u9fff\uf900-\ufaff]/.test(s)) return true;
+  return (s.match(/[\p{L}\p{N}]/gu) ?? []).length >= 2;
+}
+
+export function flyMessage(p: GalaxyPoint): GalaxyInMsg {
+  return { type: "fly", id: p.i, x: p.x, y: p.y, z: p.z, c: p.c, t: p.t, yr: p.yr };
+}
+
+/** JS snippet for react-native-webview `injectJavaScript` (must end in `true;`). */
+export function galaxyInjectScript(msg: GalaxyInMsg): string {
+  const json = JSON.stringify(msg).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+  return "window.__galaxyMsg&&window.__galaxyMsg(" + json + ");true;";
+}
+
+export interface LegendItem { c: number; domain: string; label: string; count: number; color: string; }
+
+export function legendItems(clusters: GalaxyCluster[], labelOf: (d: string) => string = (d) => d): LegendItem[] {
+  return clusters.map((cl, c) => ({ c, domain: cl.domain, label: labelOf(cl.domain) || cl.domain, count: cl.count, color: cl.color }));
+}
+
+/** 「领域 · 年份」 */
+export function paperMeta(domainText: string, year?: number | null): string {
+  return [domainText, typeof year === "number" ? String(year) : ""].filter(Boolean).join(" · ");
+}
+
+/** Question sent to 问答 when the user taps「就此提问」 — the title keeps retrieval anchored on the paper. */
+export function paperQuestion(title: string): string {
+  const t = title.trim().replace(/\s+/g, " ");
+  return t ? "这篇论文讲了什么、有哪些主要发现？《" + t + "》" : "";
+}
+
+export function abstractOf(docs: CorpusDoc[], id: string): string {
+  const d = docs.find((x) => String(x.id) === id);
+  return String(d?.abstract ?? "").trim();
 }
