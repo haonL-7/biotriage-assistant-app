@@ -182,9 +182,13 @@ function PaperCard({ sel, color, abstract, showAbs, related, colorOf, onToggleAb
   onToggleAbs: () => void; onAsk: () => void; onClose: () => void; onPickRelated: (id: string) => void;
 }) {
   const v = useRef(new Animated.Value(0)).current;
+  const abs = useRef(new Animated.Value(showAbs ? 1 : 0)).current;
   useEffect(() => {
     Animated.timing(v, { toValue: 1, duration: 260, easing: Easing.bezier(0.22, 0.7, 0.18, 1), useNativeDriver: NATIVE_DRIVER }).start();
   }, [v]);
+  useEffect(() => {
+    Animated.timing(abs, { toValue: showAbs ? 1 : 0, duration: showAbs ? 320 : 240, easing: Easing.bezier(0.22, 0.7, 0.18, 1), useNativeDriver: false }).start();
+  }, [showAbs, abs]);
   const meta = paperMeta(domainLabel(sel.domain), sel.year);
   return (
     <Animated.View style={[styles.card, { opacity: v, transform: [{ translateY: v.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }]}>
@@ -198,11 +202,11 @@ function PaperCard({ sel, color, abstract, showAbs, related, colorOf, onToggleAb
           <Ionicons name="close" size={18} color={colors.ink3} />
         </Pressable>
       </View>
-      {showAbs ? (
-        <ScrollView style={styles.absBox} nestedScrollEnabled showsVerticalScrollIndicator>
+      <Animated.View pointerEvents={showAbs ? "auto" : "none"} style={{ maxHeight: abs.interpolate({ inputRange: [0, 1], outputRange: [0, 152] }), opacity: abs, marginTop: abs.interpolate({ inputRange: [0, 1], outputRange: [0, 10] }), overflow: "hidden" }}>
+        <ScrollView nestedScrollEnabled showsVerticalScrollIndicator style={styles.absBox}>
           <Text style={styles.absText}>{abstract || "这篇论文没有收录摘要。"}</Text>
         </ScrollView>
-      ) : null}
+      </Animated.View>
       {related.length ? (
         <View style={styles.relWrap}>
           <Text style={styles.relHead}>相关文献 · {related.length}</Text>
@@ -224,6 +228,9 @@ function PaperCard({ sel, color, abstract, showAbs, related, colorOf, onToggleAb
         </Pressable>
         <Pressable onPress={onToggleAbs} style={({ pressed }) => [styles.btn, styles.btnGhost, pressed && { opacity: 0.75 }]} accessibilityRole="button" accessibilityState={{ expanded: showAbs }} accessibilityLabel={showAbs ? "收起摘要" : "查看摘要"}>
           <Text style={styles.btnGhostText}>{showAbs ? "收起摘要" : "查看摘要"}</Text>
+          <Animated.View style={{ transform: [{ rotate: abs.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "180deg"] }) }] }}>
+            <Ionicons name="chevron-down" size={14} color="#4B5260" />
+          </Animated.View>
         </Pressable>
       </View>
     </Animated.View>
@@ -275,7 +282,7 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 15, lineHeight: 21, fontWeight: "700", color: colors.ink },
   cardMeta: { fontSize: 12, lineHeight: 17, color: "#6B7280", marginTop: 3 },
   closeBtn: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.fill },
-  absBox: { maxHeight: 8 * 19, marginTop: 10, paddingRight: 4 },
+  absBox: { maxHeight: 8 * 19, paddingRight: 4 },
   absText: { fontSize: 13, lineHeight: 19, color: colors.ink2 },
   relWrap: { marginTop: 12 },
   relHead: { fontSize: 12, fontWeight: "700", color: "#6B7280", marginBottom: 6 },
