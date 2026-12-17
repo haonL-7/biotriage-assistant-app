@@ -88,6 +88,7 @@ export function buildGalaxy(docs: CorpusDoc[]): GalaxyData {
   });
   const clusterIndex = new Map(order.map(([domain], i) => [domain, i] as [string, number]));
   const perCluster = new Map<string, number>();
+  const STEP = 1;
   const bounds: Bounds = { minX: 0, maxX: 100, minY: 0, maxY: 100 };
   const points: GalaxyPoint[] = [];
   for (const d of docs) {
@@ -96,6 +97,8 @@ export function buildGalaxy(docs: CorpusDoc[]): GalaxyData {
     const cl = clusters[ci];
     const pi = perCluster.get(dom) ?? 0;
     perCluster.set(dom, pi + 1);
+    const step = Math.max(1, Math.ceil(cl.count / 420));
+    if (pi % step !== 0) continue;
     const rnd = mulberry32(hashStr(String(d.id)));
     const p = { x: rnd() * 100, y: rnd() * 100, z: (rnd() - 0.5) * 50 };
     // Local galaxy coords: aella's galaxyTransform, 4 spiral arms per domain-galaxy, scaled by galaxy radius.

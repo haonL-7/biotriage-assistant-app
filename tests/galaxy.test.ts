@@ -111,3 +111,16 @@ test("buildGalaxyHtml: hint mentions galaxy focus and script stays syntactically
   assert.ok(m);
   assert.doesNotThrow(() => new Function(m![1]));
 });
+test("aella pack: manifest urls point at bioTriage-data (jsdelivr + raw)", async () => {
+  const { aellaManifestUrls, aellaShardUrls, parseAellaManifest } = await import("../src/logic/corpusUpdate.ts");
+  const m = aellaManifestUrls();
+  assert.equal(m.length, 2);
+  assert.ok(m.every((u) => u.includes("haonL-7/bioTriage-data") && u.endsWith("/aella/manifest.json")));
+  const s = aellaShardUrls("part-000.json");
+  assert.ok(s.every((u) => u.includes("haonL-7/bioTriage-data") && u.endsWith("/aella/part-000.json")));
+  const ok = parseAellaManifest({ total: 29998, chunks: 15, shards: [{ name: "part-000.json", count: 2000 }] });
+  assert.ok(ok && ok.total === 29998 && ok.shards.length === 1);
+  assert.equal(parseAellaManifest(null), null);
+  assert.equal(parseAellaManifest({ shards: [] }), null);
+  assert.equal(parseAellaManifest({ shards: [{ name: "../evil.json" }] }), null);
+});

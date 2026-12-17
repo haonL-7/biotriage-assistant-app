@@ -2,7 +2,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { CORPUS_DOC_COUNT, DIFFERENTIATION_NOTE } from "../../constants.ts";
+import { CORPUS_DOC_COUNT } from "../../constants.ts";
 import type { MemoryDoc } from "../../core/memory.ts";
 import { corpusDomainCounts } from "../../data/corpus.ts";
 import { formatImportedAt } from "../../logic/importParser.ts";
@@ -215,15 +215,25 @@ function CorpusPane({ onAsk, corpus, onInteract }: { onAsk: () => void; corpus: 
         </PressableScale>
       </View>
 
+      <View style={[styles.updateBox, { marginTop: space.sm }]}>
+        <View style={[styles.updateIcon, { backgroundColor: colors.indigoSoft }]}>
+          <Ionicons name="planet-outline" size={17} color={colors.indigo} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.updateTitle}>{corpus.aella ? "Aella 扩展语料（已安装 " + corpus.aella.total + " 篇）" : "Aella 扩展语料（约 3 万篇 · 33 MB）"}</Text>
+          <Text style={styles.updateMsg}>LAION / Inference.net 开放科学数据 · 核心生物医学 + 营养学子集 · 按需下载</Text>
+        </View>
+        <PressableScale onPress={() => void corpus.installAella()} disabled={corpus.aellaBusy} scaleTo={0.94} style={[styles.updateBtn, corpus.aellaBusy && { opacity: 0.7 }]} pressedStyle={{ backgroundColor: colors.indigoTint }} accessibilityRole="button" accessibilityLabel="下载 Aella 扩展语料" accessibilityState={{ busy: corpus.aellaBusy }}>
+          {corpus.aellaBusy ? <ActivityIndicator size="small" color={colors.indigo} style={{ transform: [{ scale: 0.75 }] }} /> : <Ionicons name="cloud-download-outline" size={14} color={colors.indigo} />}
+          <Text style={[styles.updateBtnText, { color: colors.indigo }]}>{corpus.aellaBusy ? "下载中" : corpus.aella ? "更新" : "下载"}</Text>
+        </PressableScale>
+      </View>
+
       <PressableScale onPress={onAsk} style={styles.cta} accessibilityRole="button" accessibilityLabel="在站点语料中提问">
         <Ionicons name="search" size={16} color={colors.white} />
         <Text style={styles.ctaText}>在站点语料中提问</Text>
       </PressableScale>
 
-      <View style={styles.note}>
-        <Ionicons name="compass-outline" size={15} color={colors.ink2} style={{ marginTop: 1 }} />
-        <Text style={[type.caption, { flex: 1, color: colors.ink2 }]}>{DIFFERENTIATION_NOTE}</Text>
-      </View>
     </View>
   );
 }
@@ -275,5 +285,4 @@ const styles = StyleSheet.create({
   barNum: { width: 26, textAlign: "right", fontSize: 12, fontWeight: "700", color: colors.ink },
   cta: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: space.lg, paddingVertical: 14, borderRadius: radius.pill, backgroundColor: colors.ink, ...shadow(2) },
   ctaText: { fontSize: 15, fontWeight: "700", color: colors.white },
-  note: { flexDirection: "row", gap: 8, marginTop: space.lg, padding: space.md, borderRadius: radius.sm, backgroundColor: colors.sunken },
 });

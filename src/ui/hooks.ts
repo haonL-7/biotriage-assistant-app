@@ -11,7 +11,7 @@ import { isGgufFile } from "../llm/prompt.ts";
 import { parseImportFile } from "../logic/importParser.ts";
 import { loadMemoryDocs, saveMemoryDocs } from "../storage/memoryStore.ts";
 import { fileNameForPreset, type InstalledModel, type ModelPreset } from "../logic/models.ts";
-import { CORPUS_FILES, corpusUrls, extractDocs, mergeCorpusDocs } from "../logic/corpusUpdate.ts";
+import { CORPUS_FILES, corpusUrls, extractDocs, mergeCorpusDocs, aellaManifestUrls, aellaShardUrls, parseAellaManifest, type AellaInfo, type AellaManifest } from "../logic/corpusUpdate.ts";
 import { loadCorpusUpdate, saveCorpusUpdate } from "../storage/corpusStore.ts";
 import { getCorpusDocs, getCorpusStats, setCorpusSnapshot } from "../data/corpus.ts";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type AppSettings } from "../storage/settings.ts";
@@ -300,13 +300,20 @@ export function useCorpusUpdate() {
   const [status, setStatus] = useState<CorpusUpdateStatus>("loading");
   const [message, setMessage] = useState<string | null>(null);
   const busyRef = useRef(false);
+  const aellaRef = useRef<AellaInfo | undefined>(undefined);
+  const [aella, setAella] = useState<AellaInfo | undefined>(undefined);
+  const [aellaBusy, setAellaBusy] = useState(false);
+  const aellaBusyRef = useRef(false);
 
   useEffect(() => {
     let alive = true;
     (async () => {
       const rec = await loadCorpusUpdate();
       if (!alive) return;
-      if (rec) setCorpusSnapshot(rec.docs, rec.updatedAt);
+      if (rec) {
+        setCorpusSnapshot(rec.docs, rec.updatedAt);
+        if (rec.aella) { aellaRef.current = rec.aella; setAella(rec.aella); }
+      }
       setStats(getCorpusStats());
       setStatus("idle");
     })();
@@ -335,7 +342,7 @@ export function useCorpusUpdate() {
       if (!updates.length) throw new Error("全部镜像都不可达");
       const merged = mergeCorpusDocs(base, updates);
       const now = Date.now();
-      await saveCorpusUpdate({ updatedAt: now, docs: merged });
+      await saveCorpusUpdate({ updatedAt: now, docs: merged, aella: aellaRef.current });
       setCorpusSnapshot(merged, now);
       setStats(getCorpusStats());
       setStatus("done");
@@ -346,6 +353,47 @@ export function useCorpusUpdate() {
     } finally { busyRef.current = false; }
   }, []);
 
-  return { stats, status, message, update };
+  const installAella = useCallback(async () => {
+    if (aellaBusyRef.current || busyRef.current) return;
+    aellaBusyRef.current = true;
+    setAellaBusy(true);
+    setMessage("正在读取 Aella 扩展清单…");
+    try {
+      let manifest: AellaManifest | null = null;
+      for (const url of aellaManifestUrls()) {
+        try { manifest = parseAellaManifest(await fetchJsonWithTimeout(url, 20000)); if (manifest) break; } catch { /* next mirror */ }
+      }
+      if (!manifest) throw new Error("Aella 扩展清单不可达");
+      const updates: CorpusDoc[] = [];
+      for (let i = 0; i < manifest.shards.length; i++) {
+        const sh = manifest.shards[i];
+        setMessage("正在下载 Aella 扩展 " + (i + 1) + "/" + manifest.shards.length + " …");
+        let ok = false;
+        for (const url of aellaShardUrls(sh.name)) {
+          try {
+            const docs = extractDocs(await fetchJsonWithTimeout(url, 30000));
+            if (docs.length) { updates.push(...docs); ok = true; break; }
+          } catch { /* next mirror */ }
+        }
+        if (!ok) throw new Error("分片 " + sh.name + " 下载失败");
+      }
+      const merged = mergeCorpusDocs(getCorpusDocs(), updates);
+      const now = Date.now();
+      const info = { total: manifest.total || updates.length, updatedAt: now };
+      await saveCorpusUpdate({ updatedAt: now, docs: merged, aella: info });
+      aellaRef.current = info;
+      setAella(info);
+      setCorpusSnapshot(merged, now);
+      setStats(getCorpusStats());
+      setMessage("Aella 扩展已安装：" + updates.length + " 篇（语料共 " + merged.length + " 篇）");
+    } catch (e) {
+      setMessage("Aella 扩展下载失败：" + errMsg(e));
+    } finally {
+      aellaBusyRef.current = false;
+      setAellaBusy(false);
+    }
+  }, []);
+
+  return { stats, status, message, update, aella, aellaBusy, installAella };
 }
 export type CorpusUpdate = ReturnType<typeof useCorpusUpdate>;

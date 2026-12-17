@@ -22,7 +22,8 @@ export function corpusUrls(file: string): string[] {
   ];
 }
 
-export interface CorpusUpdateRecord { updatedAt: number; docs: CorpusDoc[]; }
+export interface AellaInfo { total: number; updatedAt: number; }
+export interface CorpusUpdateRecord { updatedAt: number; docs: CorpusDoc[]; aella?: AellaInfo; }
 
 export function extractDocs(json: unknown): CorpusDoc[] {
   if (!json || typeof json !== "object") return [];
@@ -51,5 +52,32 @@ export function sanitizeCorpusUpdate(raw: unknown): CorpusUpdateRecord | null {
   const r = raw as Record<string, unknown>;
   const docs = Array.isArray(r.docs) ? extractDocs({ documents: r.docs }) : [];
   if (!docs.length) return null;
-  return { updatedAt: typeof r.updatedAt === "number" ? r.updatedAt : 0, docs };
+  const a = r.aella as { total?: unknown; updatedAt?: unknown } | undefined;
+  const aella = a && typeof a.total === "number" && typeof a.updatedAt === "number" ? { total: a.total, updatedAt: a.updatedAt } : undefined;
+  return { updatedAt: typeof r.updatedAt === "number" ? r.updatedAt : 0, docs, aella };
+}
+
+/* ---- Aella extended corpus pack (bioTriage-data/aella, sharded JSON + manifest) ---- */
+const GITHUB_DATA_BASE = [
+  "https://cdn.jsdelivr.net/gh/haonL-7/bioTriage-data@main/",
+  "https://raw.githubusercontent.com/haonL-7/bioTriage-data/main/",
+];
+
+export function aellaManifestUrls(): string[] { return GITHUB_DATA_BASE.map((b) => b + "aella/manifest.json"); }
+export function aellaShardUrls(name: string): string[] { return GITHUB_DATA_BASE.map((b) => b + "aella/" + name); }
+
+export interface AellaManifest { total: number; chunks: number; updated_at?: string; shards: { name: string; count: number }[]; }
+
+export function parseAellaManifest(raw: unknown): AellaManifest | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (!Array.isArray(r.shards) || !r.shards.length) return null;
+  const shards: { name: string; count: number }[] = [];
+  for (const sh of r.shards) {
+    if (sh && typeof sh === "object" && typeof (sh as { name?: unknown }).name === "string" && /^[a-z0-9._-]+\.json$/i.test((sh as { name: string }).name)) {
+      shards.push({ name: (sh as { name: string }).name, count: Number((sh as { count?: unknown }).count) || 0 });
+    }
+  }
+  if (!shards.length) return null;
+  return { total: Number(r.total) || 0, chunks: Number(r.chunks) || shards.length, updated_at: typeof r.updated_at === "string" ? r.updated_at : undefined, shards };
 }

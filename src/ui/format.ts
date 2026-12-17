@@ -12,6 +12,15 @@ export const DOMAIN_LABELS: Record<string, string> = {
   "single-cell-omics": "单细胞组学",
   "structural-bioinformatics": "结构生物信息学",
   "systems-biology": "系统生物学",
+  medicine: "医学",
+  "public-health": "公共卫生",
+  biology: "生物学",
+  microbiology: "微生物与免疫",
+  neuroscience: "神经科学",
+  oncology: "肿瘤学",
+  pharmacology: "药理与生物技术",
+  nutrition: "营养学",
+  other: "其他",
 };
 
 export function domainLabel(domain: string | undefined): string {

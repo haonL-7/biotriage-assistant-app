@@ -23,7 +23,7 @@ export async function loadCorpusUpdate(): Promise<CorpusUpdateRecord | null> {
 export async function saveCorpusUpdate(rec: CorpusUpdateRecord): Promise<void> {
   const json = JSON.stringify(rec);
   if (Platform.OS === "web") {
-    if (typeof localStorage !== "undefined") localStorage.setItem(WEB_KEY, json);
+    if (typeof localStorage !== "undefined") { try { localStorage.setItem(WEB_KEY, json); } catch { /* quota: keep in memory for this session */ } }
     return;
   }
   const file = new File(Paths.document, FILE_NAME);
