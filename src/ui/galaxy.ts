@@ -1,5 +1,5 @@
 // Galaxy layout, trimmed from context-labs/aella-data-explorer (MIT) `frontend/src/utils/layoutTransforms.ts`.
-// One point per paper, spiral arms per domain cluster, flattened height — rendered by the embedded canvas viewer.
+// Each domain is its own tilted 3D spiral galaxy; the galaxies sit on a ring in 3D space.
 import type { CorpusDoc } from "../core/types.ts";
 
 export interface Point3D { x: number; y: number; z: number; }
@@ -31,7 +31,7 @@ export function galaxyTransform(point: Point3D, config: TransformConfig, bounds:
 
 export const GALAXY_COLORS = ["#7FB3FF", "#F2C14E", "#8EE6C8", "#FF9D7A", "#C79BFF", "#6FD3E8", "#F7A8D8", "#B9D36A", "#FFD166", "#9FB4CC"];
 
-export interface GalaxyCluster { domain: string; count: number; color: string; }
+export interface GalaxyCluster { domain: string; count: number; color: string; cx: number; cy: number; cz: number; radius: number; tiltX: number; tiltZ: number; arms: number; }
 
 export interface GalaxyPoint {
   x: number; y: number; z: number;
@@ -59,7 +59,7 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-/** Build the galaxy from the current corpus docs (clusters = domains sorted by count). */
+/** Build one 3D galaxy per domain (galaxies arranged on a ring), one point per paper. */
 export function buildGalaxy(docs: CorpusDoc[]): GalaxyData {
   const counts = new Map<string, number>();
   for (const d of docs) {
@@ -67,7 +67,25 @@ export function buildGalaxy(docs: CorpusDoc[]): GalaxyData {
     counts.set(dom, (counts.get(dom) ?? 0) + 1);
   }
   const order = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
-  const clusters: GalaxyCluster[] = order.map(([domain, count], i) => ({ domain, count, color: GALAXY_COLORS[i % GALAXY_COLORS.length] }));
+  const n = order.length;
+  const maxCount = Math.max(1, ...order.map(([, c]) => c));
+  const RING = n > 1 ? 300 : 0;
+  const clusters: GalaxyCluster[] = order.map(([domain, count], i) => {
+    const rnd = mulberry32(hashStr(domain));
+    const ang = (i / Math.max(1, n)) * Math.PI * 2 + 0.4;
+    const size = 0.55 + 0.45 * Math.sqrt(count / maxCount);
+    return {
+      domain, count,
+      color: GALAXY_COLORS[i % GALAXY_COLORS.length],
+      cx: Math.cos(ang) * RING * (0.85 + rnd() * 0.25),
+      cy: Math.sin(ang) * RING * (0.85 + rnd() * 0.25),
+      cz: (rnd() - 0.5) * 140,
+      radius: 70 * size,
+      tiltX: (rnd() - 0.5) * 1.3,
+      tiltZ: (rnd() - 0.5) * 1.1,
+      arms: 3 + (i % 2),
+    };
+  });
   const clusterIndex = new Map(order.map(([domain], i) => [domain, i] as [string, number]));
   const perCluster = new Map<string, number>();
   const bounds: Bounds = { minX: 0, maxX: 100, minY: 0, maxY: 100 };
@@ -75,13 +93,22 @@ export function buildGalaxy(docs: CorpusDoc[]): GalaxyData {
   for (const d of docs) {
     const dom = String(d.domain ?? "other");
     const ci = clusterIndex.get(dom) ?? 0;
+    const cl = clusters[ci];
     const pi = perCluster.get(dom) ?? 0;
     perCluster.set(dom, pi + 1);
     const rnd = mulberry32(hashStr(String(d.id)));
     const p = { x: rnd() * 100, y: rnd() * 100, z: (rnd() - 0.5) * 50 };
-    const t = galaxyTransform(p, { clusterIndex: ci, totalClusters: clusters.length, pointIndex: pi }, bounds);
+    // Local galaxy coords: aella's galaxyTransform, 4 spiral arms per domain-galaxy, scaled by galaxy radius.
+    const local = galaxyTransform(p, { clusterIndex: ci, totalClusters: 4, pointIndex: pi }, bounds);
+    const scale = cl.radius / 100;
+    let x = local.x * scale, y = local.y * scale, z = local.z * scale * 2.2;
+    // Tilt the local galaxy (Z then X) and translate it to its ring position.
+    const cz = Math.cos(cl.tiltZ), sz = Math.sin(cl.tiltZ);
+    const x2 = x * cz - y * sz, y2 = x * sz + y * cz;
+    const cx = Math.cos(cl.tiltX), sx = Math.sin(cl.tiltX);
+    const y3 = y2 * cx - z * sx, z3 = y2 * sx + z * cx;
     points.push({
-      x: Math.round(t.x * 100) / 100, y: Math.round(t.y * 100) / 100, z: Math.round(t.z * 100) / 100,
+      x: Math.round((x2 + cl.cx) * 100) / 100, y: Math.round((y3 + cl.cy) * 100) / 100, z: Math.round((z3 + cl.cz) * 100) / 100,
       c: ci, i: String(d.id), t: String(d.title ?? d.id),
       yr: typeof d.year === "number" ? d.year : undefined,
     });

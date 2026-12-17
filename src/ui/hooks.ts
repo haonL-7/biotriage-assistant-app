@@ -317,7 +317,7 @@ export function useCorpusUpdate() {
     if (busyRef.current) return;
     busyRef.current = true;
     setStatus("updating");
-    setMessage("正在从 bioTriage 仓库拉取语料…");
+    setMessage("正在从 bioTriage-data 仓库拉取语料…");
     try {
       const base = getCorpusDocs();
       const updates: CorpusDoc[] = [];

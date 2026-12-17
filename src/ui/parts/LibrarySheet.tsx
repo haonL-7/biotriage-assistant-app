@@ -207,7 +207,7 @@ function CorpusPane({ onAsk, corpus, onInteract }: { onAsk: () => void; corpus: 
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.updateTitle}>{corpus.stats.updated && corpus.stats.updatedAt ? "已联网更新至 " + formatImportedAt(corpus.stats.updatedAt) : "内置语料快照（" + corpus.stats.bundled + " 篇）"}</Text>
-          <Text style={[styles.updateMsg, corpus.status === "error" && { color: colors.danger }, corpus.status === "done" && { color: colors.success }]}>{corpus.message || "联网从 bioTriage 仓库拉取最新语料（jsDelivr / GitHub 镜像）"}</Text>
+          <Text style={[styles.updateMsg, corpus.status === "error" && { color: colors.danger }, corpus.status === "done" && { color: colors.success }]}>{corpus.message || "联网从 bioTriage-data 数据仓拉取最新语料（jsDelivr / GitHub 镜像）"}</Text>
         </View>
         <PressableScale onPress={() => void corpus.update()} disabled={corpus.status === "updating"} scaleTo={0.94} style={[styles.updateBtn, corpus.status === "updating" && { opacity: 0.7 }]} pressedStyle={{ backgroundColor: colors.mossTint }} accessibilityRole="button" accessibilityLabel="检查并更新语料" accessibilityState={{ busy: corpus.status === "updating" }}>
           {corpus.status === "updating" ? <ActivityIndicator size="small" color={colors.moss} style={{ transform: [{ scale: 0.75 }] }} /> : <Ionicons name="refresh" size={14} color={colors.moss} />}

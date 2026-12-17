@@ -88,3 +88,26 @@ test("buildGalaxyHtml: works with an empty corpus", () => {
   assert.ok(!h.includes("__DATA__"));
   assert.equal(h.split("</script>").length - 1, 1);
 });
+test("buildGalaxy: each domain is its own 3D galaxy (own center, tilt, thickness)", () => {
+  const g = buildGalaxy(docs(60));
+  assert.equal(g.clusters.length, 3);
+  const centers = g.clusters.map((c) => [Math.round(c.cx), Math.round(c.cy), Math.round(c.cz)].join(","));
+  assert.equal(new Set(centers).size, 3, "galaxies must not share a center");
+  assert.ok(g.clusters.every((c) => c.radius > 20 && c.radius <= 75));
+  for (const p of g.points) {
+    const c = g.clusters[p.c];
+    const d = Math.hypot(p.x - c.cx, p.y - c.cy, p.z - c.cz);
+    assert.ok(d <= c.radius * 1.4, "point too far from its galaxy center: " + d);
+  }
+  const zs = g.points.map((p) => p.z);
+  assert.ok(Math.max(...zs) - Math.min(...zs) > 40, "galaxy should have 3D thickness / ring z spread");
+});
+test("buildGalaxyHtml: hint mentions galaxy focus and script stays syntactically valid", () => {
+  const g = buildGalaxy(docs(12));
+  const h = buildGalaxyHtml({ ...g, labels: { evidence: "循证证据" } });
+  assert.ok(h.includes("pickGalaxy"));
+  assert.ok(h.includes("setFocus"));
+  const m = h.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(m);
+  assert.doesNotThrow(() => new Function(m![1]));
+});

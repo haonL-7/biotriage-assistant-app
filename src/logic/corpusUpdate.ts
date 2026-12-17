@@ -17,8 +17,8 @@ export const CORPUS_FILES = [
 /** jsDelivr first (often reachable in CN), raw.githubusercontent as fallback. */
 export function corpusUrls(file: string): string[] {
   return [
-    "https://cdn.jsdelivr.net/gh/haonL-7/bioTriage@main/corpus/" + file + ".json",
-    "https://raw.githubusercontent.com/haonL-7/bioTriage/main/corpus/" + file + ".json",
+    "https://cdn.jsdelivr.net/gh/haonL-7/bioTriage-data@main/corpus/" + file + ".json",
+    "https://raw.githubusercontent.com/haonL-7/bioTriage-data/main/corpus/" + file + ".json",
   ];
 }
 
