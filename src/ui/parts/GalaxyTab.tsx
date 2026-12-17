@@ -15,7 +15,7 @@ import Galaxy from "./Galaxy";
 const GOLD = "rgba(243,220,140,0.55)";
 const pad = (n: number) => n.toLocaleString("en-US");
 
-export default function GalaxyTab({ version, onAskPaper }: { version: string; onAskPaper: (title: string) => void }) {
+export default function GalaxyTab({ version, onAskPaper, active = true }: { version: string; onAskPaper: (title: string) => void; active?: boolean }) {
   const galaxy = useRef<GalaxyHandle>(null);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const docs = useMemo(() => getCorpusDocs(), [version]);
@@ -69,6 +69,7 @@ export default function GalaxyTab({ version, onAskPaper }: { version: string; on
       <Galaxy
         ref={galaxy}
         fill
+        paused={!active}
         version={version}
         onSelect={(s) => { setSel(s); if (s) dismiss(); }}
         onFocusChange={setActiveC}

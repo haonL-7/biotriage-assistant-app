@@ -20,7 +20,7 @@ const SCRIPT = `var DATA = __DATA__;
   var pts=DATA.points, cls=DATA.clusters, labels=DATA.labels||{}, total=DATA.total||pts.length;
   var projected=new Array(pts.length);
   var constellation=[];
-  var dirty=true, lastDraw=0, lastInput=Date.now(), hintGone=false, dragging=false;
+  var dirty=true, lastDraw=0, lastInput=Date.now(), hintGone=false, dragging=false, paused=false;
   var spin=reduce?0:0.035, lastTs=0;
   var seed=1234567; function rnd(){ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }
   function pad(n){ return String(Math.round(n)).replace(/\\B(?=(\\d{3})+(?!\\d))/g, ','); }
@@ -28,7 +28,11 @@ const SCRIPT = `var DATA = __DATA__;
   function rgb(hex){ var m=/^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex); if(!m) return [200,210,220]; return [parseInt(m[1],16),parseInt(m[2],16),parseInt(m[3],16)]; }
   function rgba(hex,a){ var c=rgb(hex); return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'; }
   function pickColor(col){ if(col.charAt(0)==='#') return col; var c=document.createElement('canvas'); c.width=c.height=1; var g=c.getContext('2d'); g.fillStyle=col; g.fillRect(0,0,1,1); var d=g.getImageData(0,0,1,1).data; return '#'+[d[0],d[1],d[2]].map(function(v){return ('0'+v.toString(16)).slice(-2);}).join(''); }
+  var clRgb=[], clCore=[], coreCols=[];
+  function rcol(ci,a){ var c=clRgb[ci]; return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'; }
+  function rcore(ci,a){ var c=clCore[ci]; return 'rgba('+c[0]+','+c[1]+','+c[2]+','+a+')'; }
   for (var i=0;i<pts.length;i++){ var r=hyp(pts[i]); if(r>maxR) maxR=r; pts[i].ph=rnd()*6.283; pts[i].pd=2600+rnd()*2200; }
+  for (var ci1=0; ci1<cls.length; ci1++){ var hx1=pickColor(cls[ci1].color); clRgb.push(rgb(hx1)); coreCols.push(pickColor(cls[ci1].core)); clCore.push(rgb(coreCols[ci1])); }
   for (var c0=0;c0<cls.length;c0++){ var r2=Math.sqrt(cls[c0].cx*cls[c0].cx+cls[c0].cy*cls[c0].cy+cls[c0].cz*cls[c0].cz)+cls[c0].radius; if(r2>maxR) maxR=r2; }
 
   // ---------- sprites (32px glow per galaxy × tier; additive blending, no per-frame sort) ----------
@@ -67,7 +71,7 @@ const SCRIPT = `var DATA = __DATA__;
   }
 
   // ---------- camera ----------
-  function resize(){ var b=document.getElementById('wrap').getBoundingClientRect(); W=b.width; H=b.height; dpr=Math.min(3, window.devicePixelRatio||1); cv.width=Math.max(1,Math.floor(W*dpr)); cv.height=Math.max(1,Math.floor(H*dpr)); baseScale=Math.min(W,H)/(2.05*maxR); buildBg(); dirty=true; }
+  function resize(){ var b=document.getElementById('wrap').getBoundingClientRect(); W=b.width; H=b.height; dpr=Math.min(2, window.devicePixelRatio||1); cv.width=Math.max(1,Math.floor(W*dpr)); cv.height=Math.max(1,Math.floor(H*dpr)); baseScale=Math.min(W,H)/(2.05*maxR); buildBg(); dirty=true; }
   function rotCam(x,y,z){ var cy=Math.cos(cam.rotY), sy=Math.sin(cam.rotY), cx=Math.cos(cam.rotX), sx=Math.sin(cam.rotX); var x1=x*cy+z*sy, z1=-x*sy+z*cy; var y1=y*cx-z1*sx, z2=y*sx+z1*cx; return {x:x1,y:y1,z:z2}; }
   function project(p){ var px=(p.x!==undefined?p.x:p.cx), py=(p.x!==undefined?p.y:p.cy), pz=(p.x!==undefined?p.z:p.cz); var v=rotCam(px-cam.tx,py-cam.ty,pz-cam.tz); var f=CAM/Math.max(160, CAM+v.z); var s=baseScale*cam.zoom; return {sx:W/2+v.x*s*f, sy:H/2+v.y*s*f, f:f, z:v.z}; }
   function basis(cl){
@@ -140,9 +144,9 @@ const SCRIPT = `var DATA = __DATA__;
     for (var c=0;c<cls.length;c++){
       var cl=cls[c]; var b=basis(cl); var R=cl.radius; var dimg=(focus>=0 && focus!==c)?0.25:1;
       ctx.setTransform(dpr*b.a, dpr*b.b, dpr*b.c, dpr*b.d, dpr*b.e, dpr*b.ff);
-      var g1=ctx.createRadialGradient(0,0,0,0,0,1.35*R); g1.addColorStop(0, rgba(cl.color, 0.07*dimg)); g1.addColorStop(1, rgba(cl.color, 0));
+      var g1=ctx.createRadialGradient(0,0,0,0,0,1.35*R); g1.addColorStop(0, rcol(c, 0.07*dimg)); g1.addColorStop(1, rcol(c, 0));
       ctx.fillStyle=g1; ctx.beginPath(); ctx.arc(0,0,1.35*R,0,6.2832); ctx.fill();
-      var g2=ctx.createRadialGradient(0,0,0,0,0,0.85*R); g2.addColorStop(0, rgba(cl.color, 0.16*dimg)); g2.addColorStop(0.5, rgba(cl.color, 0.08*dimg)); g2.addColorStop(1, rgba(cl.color, 0));
+      var g2=ctx.createRadialGradient(0,0,0,0,0,0.85*R); g2.addColorStop(0, rcol(c, 0.16*dimg)); g2.addColorStop(0.5, rcol(c, 0.08*dimg)); g2.addColorStop(1, rcol(c, 0));
       ctx.fillStyle=g2; ctx.beginPath(); ctx.arc(0,0,0.85*R,0,6.2832); ctx.fill();
       if(focus===c){
         var kpx=Math.max(1e-6, baseScale*cam.zoom*b.f);
@@ -154,7 +158,7 @@ const SCRIPT = `var DATA = __DATA__;
       if(sr>0.5 && sr<600){
         var g3=ctx.createRadialGradient(b.e,b.ff,0,b.e,b.ff,sr);
         var bA=(focus===c?1.1:1)*dimg;
-        g3.addColorStop(0,'rgba(255,244,220,'+(0.7*bA)+')'); g3.addColorStop(0.18, rgba(cl.core, 0.6*bA)); g3.addColorStop(0.55, rgba(cl.color, 0.18*bA)); g3.addColorStop(1, rgba(cl.color, 0));
+        g3.addColorStop(0,'rgba(255,244,220,'+(0.7*bA)+')'); g3.addColorStop(0.18, rcore(c, 0.6*bA)); g3.addColorStop(0.55, rcol(c, 0.18*bA)); g3.addColorStop(1, rcol(c, 0));
         ctx.fillStyle=g3; ctx.beginPath(); ctx.arc(b.e,b.ff,sr,0,6.2832); ctx.fill();
       }
     }
@@ -162,29 +166,32 @@ const SCRIPT = `var DATA = __DATA__;
     var s=baseScale*cam.zoom;
     var cy=Math.cos(cam.rotY), sy=Math.sin(cam.rotY), cx=Math.cos(cam.rotX), sx=Math.sin(cam.rotX);
     var tsec=(ts||0)/1000;
+    var zc=Math.max(0.4, Math.min(12, cam.zoom));
+    var zsc=Math.min(4.2, Math.pow(zc, 0.62));
+    var zdec=Math.pow(zc, -0.16);
+    var zcore=Math.pow(zc, 0.5);
     for (var i=0;i<pts.length;i++){
       var p=pts[i];
       var x=p.x-cam.tx, y=p.y-cam.ty, z=p.z-cam.tz;
       var x1=x*cy+z*sy, z1=-x*sy+z*cy; var y1=y*cx-z1*sx, z2=y*sx+z1*cx;
       var f=CAM/Math.max(160, CAM+z2); var sc=s*f;
       var X=W/2+x1*sc, Y=H/2+y1*sc;
-      projected[i]={sx:X, sy:Y, f:f, z:z2};
+      var pr=projected[i]; if(!pr){ pr={}; projected[i]=pr; } pr.sx=X; pr.sy=Y; pr.f=f; pr.z=z2;
       if(X<-20||X>W+20||Y<-20||Y>H+20) continue;
       var dim2=(focus>=0 && p.c!==focus)?0.15:1;
       var tier=p.d ? 0 : (p.m|0);
       if(p.rel && tier<1) tier=1;
       var base = tier===0? 5.5 : tier===1? 8.5 : 12.0;
-      var zc=Math.max(0.4, Math.min(12, cam.zoom));
-      var zsc=Math.min(4.2, Math.pow(zc, 0.62));
-      var sz=base*Math.pow(Math.max(0.6,Math.min(1.6,f)),0.8)*zsc;
-      var alpha=(p.d?0.3:tier===0?0.4:tier===1?0.58:0.82) * Math.max(0.35, Math.min(1, 0.45+0.55*f)) * dim2 * Math.pow(zc, -0.16);
+      var fPow=Math.pow(Math.max(0.6,Math.min(1.6,f)),0.8);
+      var sz=base*fPow*zsc;
+      var alpha=(p.d?0.3:tier===0?0.4:tier===1?0.58:0.82) * Math.max(0.35, Math.min(1, 0.45+0.55*f)) * dim2 * zdec;
       if(p.rel){ alpha=Math.min(1, alpha*1.75+0.12); }
       if(!p.d && tier===2 && !reduce){ alpha *= 1-0.18*(0.5+0.5*Math.sin(tsec*6.283/p.pd*1000+p.ph)); }
       ctx.globalAlpha=Math.max(0,Math.min(1,alpha));
       ctx.drawImage(spriteFor(p.c, tier), X-sz/2, Y-sz/2, sz, sz);
       // crisp core dot on top of the soft sprite (keeps stars sharp at high zoom)
-      var cr=Math.min(5.5, Math.max(0.45, (tier===0?0.55:tier===1?0.85:1.3)*Math.pow(Math.max(0.6,Math.min(1.6,f)),0.8)*Math.pow(zc, 0.5)));
-      ctx.fillStyle=rgba(cls[p.c].core, Math.max(0, Math.min(1, alpha*0.95))); ctx.beginPath(); ctx.arc(X, Y, cr, 0, 6.2832); ctx.fill();
+      var cr=Math.min(5.5, Math.max(0.45, (tier===0?0.55:tier===1?0.85:1.3)*fPow*zcore));
+      ctx.globalAlpha=Math.max(0, Math.min(1, alpha*0.95)); ctx.fillStyle=coreCols[p.c]; ctx.beginPath(); ctx.arc(X, Y, cr, 0, 6.2832); ctx.fill();
     }
     ctx.globalCompositeOperation='source-over'; ctx.globalAlpha=1;
     drawConstellation();
@@ -236,7 +243,7 @@ const SCRIPT = `var DATA = __DATA__;
 
   // ---------- tick ----------
   function tick(ts){
-    if(!document.hidden){
+    if(!document.hidden && !paused){
       var dt = lastTick ? Math.min(0.05, (ts-lastTick)/1000) : 0.016; lastTick=ts;
       if(tween){ applyTween(ts); zoomGoal=cam.zoom; }
       else {
@@ -244,9 +251,9 @@ const SCRIPT = `var DATA = __DATA__;
         if(inertiaX || inertiaY){ cam.rotY += inertiaY*dt; cam.rotX=Math.max(-1.45, Math.min(1.45, cam.rotX+inertiaX*dt)); var decay=Math.exp(-dt/0.28); inertiaX*=decay; inertiaY*=decay; if(Math.abs(inertiaX)+Math.abs(inertiaY)<0.03){ inertiaX=0; inertiaY=0; } dirty=true; }
       }
       var idle=Date.now()-lastInput;
-      var autoSpin = !reduce && !dragging && focus<0 && idle>1200 && idle<90000 && !tween;
+      var autoSpin = !reduce && !dragging && focus<0 && idle>300 && idle<8000 && !tween;
       var fast = !!tween || dragging || Math.abs(zoomGoal-cam.zoom)>0.0004 || inertiaX!==0 || inertiaY!==0;
-      if(autoSpin && ts-lastDraw > (fast? 0 : 33)){ cam.rotY += spin*Math.min(0.1, (ts-lastDraw)/1000); dirty=true; }
+      if(autoSpin && ts-lastDraw > (fast? 0 : 50)){ cam.rotY += spin*Math.min(0.1, (ts-lastDraw)/1000); dirty=true; }
       if(!hintGone && idle>5000 && focus<0 && selected==null){ hintGone=true; hint.style.opacity='0'; }
       if(dirty || tween || dragging || fast){ draw(ts); lastDraw=ts; dirty=false; }
     }
@@ -322,6 +329,7 @@ const SCRIPT = `var DATA = __DATA__;
     else if(m.type==='reset') window.__galaxy.reset();
     else if(m.type==='deselect'){ if(selected!=null){ selected=null; for(var ri2=0;ri2<pts.length;ri2++) if(pts[ri2].rel) pts[ri2].rel=0; constellation=[]; hideTip(); dirty=true; } }
     else if(m.type==='constellation'){ setConstellation(m.links||[]); }
+    else if(m.type==='pause'){ paused=!!m.on; if(!paused){ lastInput=Date.now(); dirty=true; } }
     else if(m.type==='config'){
       if(typeof m.top==='number'){ topInset=Math.max(0,m.top); crumb.style.top=(topInset+6)+'px'; }
       if(typeof m.bottom==='number'){ bottomInset=Math.max(0,m.bottom); hud.style.bottom=(bottomInset+8)+'px'; hint.style.bottom=(bottomInset+8)+'px'; tip.style.bottom=(bottomInset+28)+'px'; }

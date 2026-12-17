@@ -278,7 +278,8 @@ export type GalaxyInMsg =
   | { type: "reset" }
   | { type: "deselect" }
   | { type: "config"; top?: number; bottom?: number; tip?: boolean }
-  | { type: "constellation"; links: ConstellationStar[] };
+  | { type: "constellation"; links: ConstellationStar[] }
+  | { type: "pause"; on: boolean };
 
 export interface GalaxyHandle { send(msg: GalaxyInMsg): void; }
 

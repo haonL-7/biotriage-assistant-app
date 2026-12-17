@@ -11,14 +11,15 @@ import { radius } from "../theme.ts";
 
 export type { GalaxyHandle, GalaxySelection };
 export interface GalaxyProps {
-  height?: number; fill?: boolean; version?: string;
+  height?: number; fill?: boolean; version?: string; paused?: boolean;
   onSelect?: (s: GalaxySelection | null) => void;
   onInteractionChange?: (active: boolean) => void;
   onFocusChange?: (c: number) => void;
   ref?: Ref<GalaxyHandle>;
 }
 
-export default function Galaxy({ height = 320, fill, version, onSelect, onInteractionChange, onFocusChange, ref }: GalaxyProps) {
+export default function Galaxy({ height = 320, fill, version, paused, onSelect, onInteractionChange, onFocusChange, ref }: GalaxyProps) {
+  const pausedRef = useRef(false);
   const { html, label } = useMemo(() => {
     const data = buildGalaxy(getCorpusDocs());
     const labels: Record<string, string> = {};
@@ -43,9 +44,18 @@ export default function Galaxy({ height = 320, fill, version, onSelect, onIntera
     },
   }), []);
 
+  useEffect(() => {
+    const on = paused === true;
+    if (pausedRef.current === on) return;
+    pausedRef.current = on;
+    const msg: GalaxyInMsg = { type: "pause", on };
+    if (ready.current) webRef.current?.injectJavaScript(galaxyInjectScript(msg));
+    else queue.current = [...queue.current.filter((m) => m.type !== "pause"), msg];
+  }, [paused]);
+
   const flush = () => {
     ready.current = true;
-    const pending = [...(cfg.current ? [cfg.current] : []), ...queue.current];
+    const pending: GalaxyInMsg[] = [...(cfg.current ? [cfg.current] : []), ...(pausedRef.current ? [{ type: "pause" as const, on: true }] : []), ...queue.current];
     queue.current = [];
     for (const m of pending) webRef.current?.injectJavaScript(galaxyInjectScript(m));
   };

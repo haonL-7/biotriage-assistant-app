@@ -438,6 +438,7 @@ export default function AskScreen() {
         <TabPanel active={tab === "galaxy"} scale={false} style={styles.galaxyPanel}>
           <View style={{ height: insets.top, backgroundColor: "#0B1026" }} />
           <GalaxyTab
+            active={tab === "galaxy"}
             version={corpus.stats.total + ":" + (corpus.stats.updatedAt ?? 0)}
             onAskPaper={(title) => { setTab("chat"); ask(paperQuestion(title), scope === "memory" ? "corpus" : undefined); }}
           />
