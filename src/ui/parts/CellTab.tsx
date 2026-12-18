@@ -9,6 +9,7 @@ import { Notice, PressableScale } from "../components.tsx";
 import { colors, fonts, space, type } from "../theme.ts";
 import { cosSimilarity, formatMB, pca2d, SE_EMBED_DIM, SE_MODEL_FILE, SE_MODEL_MB, SE_MODEL_URL, type SeDemo } from "../../logic/cellState.ts";
 import { createSeSession, type SeSession } from "../../logic/ort";
+import { mirrorUrls } from "../../logic/update.ts";
 
 declare const require: (id: string) => unknown;
 const DEMO = require("../../../assets/se/demo.json") as SeDemo;
@@ -49,7 +50,11 @@ export default function CellTab() {
     try {
       const dir = new Directory(Paths.document, "models");
       if (!dir.exists) dir.create({ intermediates: true });
-      const f = await File.downloadFileAsync(SE_MODEL_URL, modelFile(), { idempotent: true });
+      let f: File | null = null; let lastErr: unknown = null;
+      for (const u of [SE_MODEL_URL, ...mirrorUrls(SE_MODEL_URL)]) {
+        try { f = await File.downloadFileAsync(u, modelFile(), { idempotent: true }); break; } catch (e) { lastErr = e; }
+      }
+      if (!f) throw lastErr ?? new Error("下载失败");
       if (!f.exists || Number(f.size ?? 0) < 400 * 1024 * 1024) throw new Error("下载的文件不完整，请重试");
       const old = sessionRef.current; sessionRef.current = null; if (old) void old.release();
       setRun(null); refresh();

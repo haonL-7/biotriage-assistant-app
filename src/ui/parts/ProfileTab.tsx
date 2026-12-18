@@ -6,7 +6,7 @@ import { Directory, File, Paths } from "expo-file-system";
 import { PressableScale, type IconName } from "../components.tsx";
 import { colors, space, fonts } from "../theme.ts";
 import { BUILD_ID, BUILD_SHA } from "../../buildInfo.ts";
-import { formatSize, isNewer, parseUpdateInfo, UPDATE_APK_NAME, UPDATE_APK_URL, UPDATE_VERSION_URL, type UpdateInfo } from "../../logic/update.ts";
+import { formatSize, isNewer, mirrorUrls, parseUpdateInfo, UPDATE_APK_NAME, UPDATE_APK_URL, UPDATE_VERSION_URL, type UpdateInfo } from "../../logic/update.ts";
 
 interface Props {
   memoryCount: number;
@@ -57,7 +57,12 @@ function UpdateRow() {
     try {
       const dir = new Directory(Paths.cache, "updates");
       if (!dir.exists) dir.create({ intermediates: true });
-      const f = await File.downloadFileAsync(UPDATE_APK_URL, new File(dir, UPDATE_APK_NAME), { idempotent: true });
+      const dest = new File(dir, UPDATE_APK_NAME);
+      let f: File | null = null; let lastErr: unknown = null;
+      for (const u of [UPDATE_APK_URL, ...mirrorUrls(UPDATE_APK_URL)]) {
+        try { f = await File.downloadFileAsync(u, dest, { idempotent: true }); break; } catch (e) { lastErr = e; }
+      }
+      if (!f) throw lastErr ?? new Error("下载失败");
       setApkUri(f.uri); setState("ready");
     } catch (e) { setState("error"); setMsg("下载失败：" + (e instanceof Error ? e.message : String(e))); }
   }, []);

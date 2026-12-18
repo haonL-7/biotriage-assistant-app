@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isNewer, parseUpdateInfo, formatSize } from "../src/logic/update.ts";
+import { isNewer, parseUpdateInfo, formatSize, mirrorUrls } from "../src/logic/update.ts";
 
 test("update: parseUpdateInfo validates buildId", () => {
   assert.deepEqual(parseUpdateInfo({ buildId: 123, sha: "abc1234", size: 223305800 }), { buildId: 123, sha: "abc1234", builtAt: undefined, size: 223305800 });
@@ -21,4 +21,11 @@ test("update: isNewer compares build ids", () => {
 test("update: formatSize", () => {
   assert.equal(formatSize(223305800), "213.0 MB");
   assert.equal(formatSize(undefined), "");
+});
+
+test("update: mirrorUrls prefixes the mirrors", () => {
+  const m = mirrorUrls("https://example.com/a.apk");
+  assert.equal(m.length, 2);
+  assert.ok(m[0].startsWith("https://ghfast.top/https://example.com/a.apk"));
+  assert.ok(m[1].startsWith("https://gh-proxy.com/"));
 });
