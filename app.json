@@ -32,7 +32,14 @@
           "enableOpenCLAndHexagon": true
         }
       ],
-      "expo-build-properties",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "useLegacyPackaging": true
+          }
+        }
+      ],
       [
         "expo-splash-screen",
         {
