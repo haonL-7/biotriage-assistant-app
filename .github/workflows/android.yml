@@ -23,6 +23,10 @@ jobs:
           java-version: '17'
       - name: Install deps
         run: npm ci --no-audit --no-fund
+      - name: Stamp build info (in-app update check)
+        run: |
+          node -e "const fs=require('fs'); const id=Date.now(); const sha=process.env.GITHUB_SHA.slice(0,7); fs.writeFileSync('src/buildInfo.ts', 'export const BUILD_ID = '+id+';\nexport const BUILD_SHA = '+JSON.stringify(sha)+';\n'); fs.writeFileSync('version.json', JSON.stringify({buildId:id, sha, builtAt:new Date().toISOString()})+'\n');"
+          cat src/buildInfo.ts version.json
       - name: Expo prebuild (CNG, applies llama.rn + expo-build-properties plugins)
         run: npx expo prebuild --platform android --no-install
       - name: Slim APK to arm64-v8a only
@@ -61,10 +65,11 @@ jobs:
           APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
           cp "$APK" xingnian-android.apk
           SIZE=$(stat -c%s xingnian-android.apk)
+          node -e "const fs=require('fs'); const j=JSON.parse(fs.readFileSync('version.json','utf8')); j.size=Number('$SIZE'); fs.writeFileSync('version.json', JSON.stringify(j));"
           NOTES="xingnian Android APK, auto-built from ${GITHUB_SHA::7}; size ${SIZE} bytes"
           if gh release view apk-latest >/dev/null 2>&1; then
-            gh release upload apk-latest xingnian-android.apk --clobber
+            gh release upload apk-latest xingnian-android.apk version.json --clobber
             gh release edit apk-latest --notes "$NOTES"
           else
-            gh release create apk-latest xingnian-android.apk --title "xingnian Android APK (latest)" --notes "$NOTES" --prerelease
+            gh release create apk-latest xingnian-android.apk version.json --title "xingnian Android APK (latest)" --notes "$NOTES" --prerelease
           fi

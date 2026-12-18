@@ -10,17 +10,18 @@
     "expo-document-picker": "~58.0.5",
     "expo-file-system": "~58.0.18",
     "expo-font": "^58.0.12",
+    "expo-intent-launcher": "~58.0.3",
     "expo-linear-gradient": "^58.0.4",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
     "llama.rn": "^0.13.0",
+    "onnxruntime-react-native": "^1.24.3",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-web": "^0.21.4",
-    "react-native-webview": "14.0.1",
-    "onnxruntime-react-native": "^1.24.3"
+    "react-native-webview": "14.0.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
@@ -33,7 +34,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/logic.test.ts tests/llm.test.ts tests/polish.test.ts tests/format.test.ts tests/features.test.ts tests/galaxy.test.ts tests/cellState.test.ts",
+    "test": "node --test tests/logic.test.ts tests/llm.test.ts tests/polish.test.ts tests/format.test.ts tests/features.test.ts tests/galaxy.test.ts tests/cellState.test.ts tests/update.test.ts",
     "export:web": "expo export --platform web",
     "postinstall": "node scripts/patch-ort.js"
   },

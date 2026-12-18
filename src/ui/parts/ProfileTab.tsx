@@ -1,8 +1,12 @@
 // "我的" tab — just the three things that matter: model, history, library. Plus a one-line footnote.
 import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
+import { useCallback, useState } from "react";
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
+import { Directory, File, Paths } from "expo-file-system";
 import { PressableScale, type IconName } from "../components.tsx";
 import { colors, space, fonts } from "../theme.ts";
+import { BUILD_ID, BUILD_SHA } from "../../buildInfo.ts";
+import { formatSize, isNewer, parseUpdateInfo, UPDATE_APK_NAME, UPDATE_APK_URL, UPDATE_VERSION_URL, type UpdateInfo } from "../../logic/update.ts";
 
 interface Props {
   memoryCount: number;
@@ -29,6 +33,70 @@ function Row({ icon, tint, bg, title, sub, onPress, last }: { icon: IconName; ti
   );
 }
 
+function UpdateRow() {
+  const [state, setState] = useState<"idle" | "checking" | "latest" | "available" | "downloading" | "ready" | "error">("idle");
+  const [info, setInfo] = useState<UpdateInfo | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [apkUri, setApkUri] = useState<string | null>(null);
+  const busy = state === "checking" || state === "downloading";
+
+  const check = useCallback(async () => {
+    setState("checking"); setMsg(null);
+    try {
+      const res = await fetch(UPDATE_VERSION_URL + "?t=" + Date.now());
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const parsed = parseUpdateInfo(await res.json());
+      if (!parsed) throw new Error("version.json 无效");
+      setInfo(parsed);
+      setState(isNewer(parsed, BUILD_ID) ? "available" : "latest");
+    } catch (e) { setState("error"); setMsg("检查失败：" + (e instanceof Error ? e.message : String(e))); }
+  }, []);
+
+  const download = useCallback(async () => {
+    setState("downloading"); setMsg(null);
+    try {
+      const dir = new Directory(Paths.cache, "updates");
+      if (!dir.exists) dir.create({ intermediates: true });
+      const f = await File.downloadFileAsync(UPDATE_APK_URL, new File(dir, UPDATE_APK_NAME), { idempotent: true });
+      setApkUri(f.uri); setState("ready");
+    } catch (e) { setState("error"); setMsg("下载失败：" + (e instanceof Error ? e.message : String(e))); }
+  }, []);
+
+  const install = useCallback(async () => {
+    if (!apkUri) return;
+    try {
+      const legacy: any = await import("expo-file-system/legacy");
+      const launcher: any = await import("expo-intent-launcher");
+      const contentUri = await legacy.getContentUriAsync(apkUri);
+      await launcher.startActivityAsync("android.intent.action.VIEW", { data: contentUri, type: "application/vnd.android.package-archive", flags: 1 });
+    } catch (e) { setState("error"); setMsg("无法打开安装器：" + (e instanceof Error ? e.message : String(e)) + "（请在系统设置里允许本应用「安装未知应用」后重试）"); }
+  }, [apkUri]);
+
+  if (Platform.OS !== "android") return null;
+
+  const sub = state === "checking" ? "正在检查…"
+    : state === "available" && info ? (info.sha ? "新版本 " + info.sha : "发现新版本") + (info.size ? " · " + formatSize(info.size) : "") + " · 点此下载"
+    : state === "downloading" ? "下载中…（约 213 MB，请保持网络）"
+    : state === "ready" ? "已下载 · 点此安装"
+    : state === "latest" ? "已是最新（build " + BUILD_ID + "）"
+    : state === "error" ? (msg || "出错了，点此重试")
+    : "点此检查更新" + (BUILD_ID ? "（当前 " + BUILD_SHA + "）" : "（开发版）");
+  const onPress = state === "available" ? download : state === "ready" ? install : busy ? null : check;
+  const icon: IconName = state === "ready" ? "download" : "cloud-download-outline";
+  return (
+    <View style={styles.updateWrap}>
+      <PressableScale onPress={() => { if (onPress) void onPress(); }} disabled={!onPress} style={styles.row} accessibilityRole="button" accessibilityLabel="检查更新">
+        <View style={[styles.rowIcon, { backgroundColor: "#7C5CFA" }]}><Ionicons name={icon} size={18} color={colors.white} /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.rowTitle}>检查更新</Text>
+          <Text style={styles.rowSub}>{sub}</Text>
+        </View>
+        {busy ? <ActivityIndicator size="small" color={colors.moss} /> : <Ionicons name="chevron-forward" size={17} color="#C4C8D0" />}
+      </PressableScale>
+      {state === "ready" ? <Text style={styles.updateHint}>安装时如提示，请允许本应用「安装未知应用」</Text> : null}
+    </View>
+  );
+}
 export default function ProfileTab({ memoryCount, corpusCount, domains, modelLabel, modelSub, threadCount, onOpenModel, onOpenHistory, onOpenLibrary }: Props) {
   return (
     <View>
@@ -37,6 +105,7 @@ export default function ProfileTab({ memoryCount, corpusCount, domains, modelLab
         <Row icon="time" tint={colors.white} bg={colors.success} title="历史对话" sub={threadCount + " 个对话"} onPress={onOpenHistory} />
         <Row icon="library" tint={colors.white} bg={colors.gold} title="文库" sub={corpusCount.toLocaleString("en-US") + " 篇论文 · " + domains + " 个领域 · " + memoryCount + " 条笔记"} onPress={onOpenLibrary} last />
       </View>
+      <UpdateRow />
       <Text style={styles.foot}>语料：bioTriage 摘要 + Aella 生物医学子集（LAION / Inference.net，MIT）· 仅供研究辅助，不构成医疗建议</Text>
     </View>
   );
@@ -49,5 +118,7 @@ const styles = StyleSheet.create({
   rowIcon: { width: 32, height: 32, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   rowTitle: { fontSize: 16, lineHeight: 21, fontWeight: "600", fontFamily: fonts.semi, color: colors.ink },
   rowSub: { fontSize: 13, lineHeight: 18, color: colors.ink3, marginTop: 1 },
+  updateWrap: { marginTop: space.md, backgroundColor: colors.surface, borderRadius: 16, overflow: "hidden" },
+  updateHint: { fontSize: 12, color: colors.ink3, paddingHorizontal: 14, paddingBottom: 10 },
   foot: { fontSize: 12, lineHeight: 18, color: colors.ink3, marginTop: space.xxl, paddingHorizontal: 4 },
 });
