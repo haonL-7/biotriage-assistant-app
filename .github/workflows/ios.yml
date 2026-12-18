@@ -1,0 +1,49 @@
+name: iOS simulator build (prebuild + xcodebuild, unsigned)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Toolchain versions
+        run: |
+          xcodebuild -version
+          node -v
+          pod --version || true
+      - name: Install deps
+        run: npm ci --no-audit --no-fund
+      - name: Expo prebuild (iOS)
+        run: npx expo prebuild --platform ios --no-install
+      - name: CocoaPods install
+        working-directory: ios
+        run: |
+          if ! command -v pod >/dev/null 2>&1; then brew install cocoapods; fi
+          pod install
+      - name: Build for iOS Simulator (unsigned)
+        run: |
+          set -o pipefail
+          WORKSPACE=$(ls ios/*.xcworkspace | head -1)
+          echo "workspace: $WORKSPACE"
+          SCHEME=$(xcodebuild -workspace "$WORKSPACE" -list -json 2>/dev/null | python3 -c "import json,sys; print(json.load(sys.stdin)['workspace']['schemes'][0])")
+          echo "scheme: $SCHEME"
+          xcodebuild -workspace "$WORKSPACE" -scheme "$SCHEME" -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee /tmp/ios.log | tail -n 50
+      - name: Report failure details
+        if: failure()
+        run: |
+          if [ -f /tmp/ios.log ]; then echo "---- last errors"; grep -nE 'error:|BUILD FAILED|The following build commands failed' /tmp/ios.log | tail -n 30; fi
+      - name: Upload simulator .app
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: biotriage-ios-simulator-app
+          path: ios/build/Build/Products/Debug-iphonesimulator/*.app
+          if-no-files-found: warn
