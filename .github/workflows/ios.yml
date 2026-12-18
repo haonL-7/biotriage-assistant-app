@@ -1,8 +1,6 @@
 name: iOS simulator build (prebuild + xcodebuild, unsigned)
 
 on:
-  push:
-    branches: [ main ]
   workflow_dispatch:
 
 jobs:
