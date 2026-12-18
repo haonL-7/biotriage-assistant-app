@@ -6,11 +6,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NATIVE_DRIVER } from "../components.tsx";
 import { colors, space, fonts } from "../theme.ts";
 
-export type AppTab = "chat" | "galaxy" | "library" | "profile";
+export type AppTab = "chat" | "galaxy" | "cell" | "library" | "profile";
 
 export const TABS: { key: AppTab; label: string; icon: keyof typeof Ionicons.glyphMap; iconOn: keyof typeof Ionicons.glyphMap }[] = [
   { key: "chat", label: "问答", icon: "chatbubbles-outline", iconOn: "chatbubbles" },
   { key: "galaxy", label: "星图", icon: "planet-outline", iconOn: "planet" },
+  { key: "cell", label: "细胞", icon: "flask-outline", iconOn: "flask" },
   { key: "library", label: "文库", icon: "library-outline", iconOn: "library" },
   { key: "profile", label: "我的", icon: "person-circle-outline", iconOn: "person-circle" },
 ];

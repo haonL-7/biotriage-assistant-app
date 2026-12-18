@@ -31,3 +31,11 @@ SOFTWARE.
 ## Inter (fonts)
 
 `app/assets/fonts/Inter-Regular.ttf`, `Inter-Medium.ttf`, `Inter-SemiBold.ttf`, `Inter-Bold.ttf` — Inter by Rasmus Andersson, licensed under the SIL Open Font License 1.1 (https://rsms.me/inter/). Instanced from the Inter variable font (wght axis) that ships with the local DeepSeek Harness (DSH) UI bundle.
+
+## ONNX Runtime (onnxruntime-react-native)
+
+MIT License — © Microsoft Corporation. The cell-state embedding tab runs the STATE SE-100M ONNX model locally on the device with ONNX Runtime (https://github.com/microsoft/onnxruntime).
+
+## Arc Institute STATE — SE-100M (model, not bundled)
+
+The 细胞 tab can download / import `se100m_selective_int8.onnx`, an ONNX export (selective int8 quantization) of the Arc Institute **State Embedding SE-100M** model (https://huggingface.co/arcinstitute/SE-100M). The model is distributed under the **Arc Research Institute State Model Non-Commercial License** and the **State Model Acceptable Use Policy** (non-commercial use only; attribution required; outputs unrestricted). The model file is not shipped in the APK — the user downloads it into app storage on first use. 仅供研究使用，不构成医疗建议。

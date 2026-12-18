@@ -19,7 +19,8 @@
     "react-native": "0.88.2",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-web": "^0.21.4",
-    "react-native-webview": "14.0.1"
+    "react-native-webview": "14.0.1",
+    "onnxruntime-react-native": "^1.24.3"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
@@ -32,7 +33,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/logic.test.ts tests/llm.test.ts tests/polish.test.ts tests/format.test.ts tests/features.test.ts tests/galaxy.test.ts",
+    "test": "node --test tests/logic.test.ts tests/llm.test.ts tests/polish.test.ts tests/format.test.ts tests/features.test.ts tests/galaxy.test.ts tests/cellState.test.ts",
     "export:web": "expo export --platform web"
   },
   "private": true

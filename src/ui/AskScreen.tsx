@@ -32,6 +32,7 @@ import HistorySheet from "./parts/HistorySheet.tsx";
 import TabBar, { type AppTab } from "./parts/TabBar.tsx";
 import ProfileTab from "./parts/ProfileTab.tsx";
 import GalaxyTab from "./parts/GalaxyTab.tsx";
+import CellTab from "./parts/CellTab.tsx";
 import { paperQuestion } from "./galaxy.ts";
 import { IconButton, NATIVE_DRIVER, PressableScale } from "./components.tsx";
 import { SCOPE_LABELS } from "./format.ts";
@@ -445,6 +446,11 @@ export default function AskScreen() {
             version={corpus.stats.total + ":" + (corpus.stats.updatedAt ?? 0)}
             onAskPaper={(title) => { setTab("chat"); ask(paperQuestion(title), scope === "memory" ? "corpus" : undefined); }}
           />
+        </TabPanel>
+
+        {/* ---------- 细胞 ---------- */}
+        <TabPanel active={tab === "cell"}>
+          <CellTab />
         </TabPanel>
 
         {/* ---------- 文库 ---------- */}
