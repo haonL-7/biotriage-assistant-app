@@ -34,7 +34,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/logic.test.ts tests/llm.test.ts tests/polish.test.ts tests/format.test.ts tests/features.test.ts tests/galaxy.test.ts tests/cellState.test.ts",
-    "export:web": "expo export --platform web"
+    "export:web": "expo export --platform web",
+    "postinstall": "node scripts/patch-ort.js"
   },
   "private": true
 }
