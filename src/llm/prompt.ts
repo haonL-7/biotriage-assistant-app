@@ -30,8 +30,8 @@ export function buildLlmMessages(query: string, citations: LocalCitation[], opts
     })
     .join("\n\n");
   const system = zh
-    ? "你是星辇（BioTriage Local）的文献记忆助手。只能依据给定资料回答，不要编造；回答用中文，并用 [1][2] 标注来源编号；资料不足时明确说资料不足。"
-    : "You are XingNian (BioTriage Local)'s literature memory assistant. Answer ONLY from the given sources and cite them as [1][2]; say so when the sources are insufficient. Answer in English.";
+    ? "你是拜文（BioTriage Local）的文献记忆助手。只能依据给定资料回答，不要编造；回答用中文，并用 [1][2] 标注来源编号；资料不足时明确说资料不足。"
+    : "You are Baiwen (BioTriage Local)'s literature memory assistant. Answer ONLY from the given sources and cite them as [1][2]; say so when the sources are insufficient. Answer in English.";
   const user = zh
     ? "问题：" + query + "\n\n资料：\n" + (docs || "（无）")
     : "Question: " + query + "\n\nSources:\n" + (docs || "(none)");

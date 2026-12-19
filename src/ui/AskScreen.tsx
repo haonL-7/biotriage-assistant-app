@@ -1,4 +1,4 @@
-// 星辇 — app shell: bottom tabs (问答 · 星图 · 文库 · 我的), chat thread + floating composer, history/model sheets.
+// 拜文 — app shell: bottom tabs (问答 · 星图 · 文库 · 我的), chat thread + floating composer, history/model sheets.
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
@@ -333,7 +333,7 @@ export default function AskScreen() {
             <IconButton icon="time-outline" label="历史对话" onPress={() => setHistoryOpen(true)} />
             <Pressable style={styles.titleBtn} onPress={() => { Keyboard.dismiss(); setModelOpen(true); }} accessibilityRole="button" accessibilityLabel={"当前模式：" + modeLabel + "，点击切换端侧模型"}>
               <View style={styles.brandRow}>
-                <Text style={styles.brand}>星辇</Text>
+                <Text style={styles.brand}>拜文</Text>
                 <Ionicons name="chevron-down" size={13} color={colors.ink3} />
                 {modelDot ? <View style={[styles.dot, { backgroundColor: modelDot }]} /> : null}
               </View>

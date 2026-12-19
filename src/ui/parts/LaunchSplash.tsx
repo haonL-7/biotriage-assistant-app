@@ -1,4 +1,4 @@
-// Branded cold-start overlay: night sky → biotriage mark + 星辇 · 以意驭形 → fades into the app.
+// Branded cold-start overlay: night sky → biotriage mark + 拜文 · 以意驭形 → fades into the app.
 import { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Image, StyleSheet, Text } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
@@ -27,7 +27,7 @@ export default function LaunchSplash() {
       ))}
       <Animated.View style={{ alignItems: "center", opacity: enter, transform: [{ scale: enter.interpolate({ inputRange: [0, 1], outputRange: [0.92, 1] }) }] }}>
         <Image source={require("../../../assets/splash-icon.png")} style={styles.mark} resizeMode="contain" />
-        <Text style={styles.name}>星辇</Text>
+        <Text style={styles.name}>拜文</Text>
         <Text style={styles.tag}>以意驭形</Text>
       </Animated.View>
     </Animated.View>

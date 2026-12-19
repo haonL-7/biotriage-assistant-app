@@ -149,7 +149,7 @@ function AnswerHead({ icon, label, warn, busy, right }: { icon: keyof typeof Ion
       <View style={[styles.aMark, warn && { backgroundColor: colors.amber }]}>
         {busy ? <TypingDots color={colors.white} /> : <Ionicons name={icon} size={14} color={colors.white} />}
       </View>
-      <Text style={styles.aName}>星辇</Text>
+      <Text style={styles.aName}>拜文</Text>
       <View style={[styles.statusChip, { backgroundColor: chipBg }]}><Text style={[styles.statusChipText, { color: chipInk }]} numberOfLines={1}>{label}</Text></View>
       {right}
     </View>

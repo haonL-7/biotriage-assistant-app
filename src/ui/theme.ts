@@ -1,6 +1,6 @@
 import { Platform, type TextStyle, type ViewStyle } from "react-native";
 
-/** 星辇 app tokens — grouped grey canvas, white filled cards, system sans, one blue primary + gold for corpus/STATE. */
+/** 拜文 app tokens — grouped grey canvas, white filled cards, system sans, one blue primary + gold for corpus/STATE. */
 export const colors = {
   bg: "#F3F4F8",
   paper: "#FFFFFF",
@@ -16,7 +16,7 @@ export const colors = {
   ink3: "#6B7280",
   placeholder: "#6B7280",
 
-  // 星辇蓝 — primary actions, selection, user bubbles, memory
+  // 拜文蓝 — primary actions, selection, user bubbles, memory
   moss: "#2F5BEA",
   mossDeep: "#2449C7",
   mossSoft: "#E8EEFD",

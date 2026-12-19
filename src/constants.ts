@@ -1,4 +1,4 @@
-export const APP_NAME = "星辇";
+export const APP_NAME = "拜文";
 export const APP_TAGLINE = "以意驭形";
 export const CORPUS_DOC_COUNT = 503;
 export const DIFFERENTIATION_NOTE =
