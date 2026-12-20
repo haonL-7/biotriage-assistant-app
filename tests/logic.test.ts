@@ -155,3 +155,8 @@ test("qa: suggestion missed by the core lexicon is expanded on zero hits", () =>
   const res = answerQuery({ query: "蛋白质结构预测的最新进展", scope: "corpus", memoryDocs: [], corpusIndex });
   assert.ok(res.citations.length >= 1, "expanded query should find corpus docs");
 });
+
+test("qa: supplementary vocabulary covers more Chinese phrasings", () => {
+  const cases: [string, string][] = [["化疗和放疗的区别", "chemotherapy"], ["糖尿病与肥胖的关系", "diabetes"], ["膳食纤维与短链脂肪酸", "short-chain fatty acids"], ["细胞间通讯分析", "cell-cell communication"], ["随机对照试验的偏倚", "randomized controlled trial"], ["系统评价与荟萃分析", "meta-analysis"], ["药代动力学与药物相互作用", "pharmacokinetics"]];
+  for (const [q, en] of cases) assert.ok(expandQueryForCorpus(q).includes(en), q + " -> " + en);
+});
