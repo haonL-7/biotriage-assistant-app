@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { CORPUS_DOC_COUNT } from "../src/constants.ts";
 import { parseImportFile } from "../src/logic/importParser.ts";
 import { answerQuery, NO_RESULT_TEXT } from "../src/logic/qa.ts";
+import { expandQueryForCorpus } from "../src/logic/queryExpansion.ts";
 import { chunkText, MemoryIndex, type MemoryDoc } from "../src/core/memory.ts";
 import { RagIndex } from "../src/core/retrieval.ts";
 import type { CorpusDoc } from "../src/core/types.ts";
@@ -145,4 +146,12 @@ test("qa: paper question answers with the paper itself, not the generic '找到 
   assert.ok(res.text.split("\n\n").slice(1).join(" ").includes(String(doc.abstract ?? "").slice(0, 30)));
   const generic = answerQuery({ query: "肠道菌群", scope: "corpus", memoryDocs: [], corpusIndex });
   assert.ok(!/^在你的资料中找到/.test(generic.text));
+});
+
+test("qa: suggestion missed by the core lexicon is expanded on zero hits", () => {
+  const expanded = expandQueryForCorpus("蛋白质结构预测的最新进展");
+  assert.ok(expanded.includes("protein structure"));
+  assert.equal(expandQueryForCorpus("单细胞去卷积"), "单细胞去卷积");
+  const res = answerQuery({ query: "蛋白质结构预测的最新进展", scope: "corpus", memoryDocs: [], corpusIndex });
+  assert.ok(res.citations.length >= 1, "expanded query should find corpus docs");
 });

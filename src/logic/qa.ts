@@ -1,5 +1,6 @@
 // Pure Q&A orchestration: memory docs + bundled corpus index → extractive answer with citations.
 import { buildExtractiveAnswer, type Citation } from "../core/answer.ts";
+import { expandQueryForCorpus } from "./queryExpansion.ts";
 import { MemoryIndex, type MemoryDoc } from "../core/memory.ts";
 import type { CorpusDoc, ScoredDoc } from "../core/types.ts";
 
@@ -106,7 +107,12 @@ export function answerQuery(input: QAInput): QAResult {
   }
   if (scope === "corpus" || scope === "all") {
     if (input.corpusIndex) {
-      corpusHits.push(...input.corpusIndex.searchWithFallback(query, null, MAX_HITS, 3));
+      let hits = input.corpusIndex.searchWithFallback(query, null, MAX_HITS, 3);
+      if (hits.length === 0) {
+        const expanded = expandQueryForCorpus(query);
+        if (expanded !== query) hits = input.corpusIndex.searchWithFallback(expanded, null, MAX_HITS, 3);
+      }
+      corpusHits.push(...hits);
       corpusSearched = true;
     } else {
       notices.push("站点语料未加载。");
