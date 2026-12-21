@@ -1,6 +1,10 @@
 // 问答 tab — empty thread: short prompt, one-tap suggestions, quick shortcuts, recents.
-import { Ionicons } from "@expo/vector-icons";
-import { StyleSheet, Text, View } from "react-native";
+import {
+  Ionicons } from "@expo/vector-icons";
+import { StyleSheet,
+  View,
+} from "react-native";
+import { Text } from "../i18n";
 import { formatImportedAt } from "../../logic/importParser.ts";
 import { FadeIn, PressableScale } from "../components.tsx";
 import { colors, space, type, fonts } from "../theme.ts";

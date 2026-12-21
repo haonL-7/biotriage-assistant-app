@@ -1,9 +1,21 @@
 // 细胞 tab — SE-100M (Arc STATE) local cell-state embedding on device: model download / pick, run demo cells with ONNX Runtime.
-import { Ionicons } from "@expo/vector-icons";
+import {
+  Ionicons } from "@expo/vector-icons";
 import * as DocumentPicker from "expo-document-picker";
-import { Directory, File, Paths } from "expo-file-system";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Directory,
+  File,
+  Paths } from "expo-file-system";
+import { useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState } from "react";
+import { Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { Text } from "../i18n";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Notice, PressableScale } from "../components.tsx";
 import { colors, fonts, space, type } from "../theme.ts";

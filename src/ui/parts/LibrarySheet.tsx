@@ -1,7 +1,14 @@
 // "资料库" sheet: manage 用户记忆 (import / delete) and browse the bundled 站点语料.
-import { Ionicons } from "@expo/vector-icons";
-import { useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Ionicons } from "@expo/vector-icons";
+import { useMemo,
+  useState } from "react";
+import { ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
+import { Text } from "../i18n";
 import { CORPUS_DOC_COUNT } from "../../constants.ts";
 import type { MemoryDoc } from "../../core/memory.ts";
 import { corpusDomainCounts } from "../../data/corpus.ts";

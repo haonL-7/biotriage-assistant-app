@@ -1,6 +1,14 @@
 // Branded cold-start overlay: night sky → biotriage mark + 拜文 · 以意驭形 → fades into the app.
-import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Image, StyleSheet, Text } from "react-native";
+import {
+  useEffect,
+  useRef,
+  useState } from "react";
+import { Animated,
+  Easing,
+  Image,
+  StyleSheet,
+} from "react-native";
+import { Text } from "../i18n";
 import { LinearGradient } from "expo-linear-gradient";
 import { NATIVE_DRIVER } from "../components.tsx";
 import { colors, fonts } from "../theme.ts";

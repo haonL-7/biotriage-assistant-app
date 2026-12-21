@@ -1,7 +1,16 @@
 // Bottom tab bar — sliding active pill + biotriage press feel (squash 70ms → damped spring .54s, scale easing cubic-bezier(.3,.7,.3,1)).
-import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useRef, useState } from "react";
-import { Animated, Easing, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Ionicons } from "@expo/vector-icons";
+import { useEffect,
+  useRef,
+  useState } from "react";
+import { Animated,
+  Easing,
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
+import { Text } from "../i18n";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { NATIVE_DRIVER } from "../components.tsx";
 import { colors, space, fonts } from "../theme.ts";

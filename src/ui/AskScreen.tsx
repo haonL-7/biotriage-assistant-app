@@ -1,8 +1,15 @@
 // 拜文 — app shell: bottom tabs (问答 · 星图 · 文库 · 我的), chat thread + floating composer, history/model sheets.
-import { Ionicons } from "@expo/vector-icons";
+import {
+  Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from "react";
+import { useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode } from "react";
 import {
   Animated,
   BackHandler,
@@ -13,12 +20,11 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from "react-native";
+import { Text, TextInput, useLang } from "./i18n";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getCorpusIndexAsync } from "../data/corpus.ts";
 import { corpusDomainCounts } from "../data/corpus.ts";
@@ -100,6 +106,7 @@ function TabPanel({ active, scale = true, style, children }: { active: boolean; 
 }
 
 export default function AskScreen() {
+  useLang();
   const insets = useSafeAreaInsets();
   const library = useMemoryLibrary();
   const llm = useLocalLlm();

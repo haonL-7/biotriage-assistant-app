@@ -1,5 +1,6 @@
 // Pure display helpers (no React Native imports) — tested under node --test.
 import type { LocalCitation, QAScope } from "../logic/qa.ts";
+import { getLang } from "./lang.ts";
 
 export const DOMAIN_LABELS: Record<string, string> = {
   "ai-drug-discovery": "AI 药物发现",
@@ -23,8 +24,32 @@ export const DOMAIN_LABELS: Record<string, string> = {
   other: "其他",
 };
 
+
+const DOMAIN_LABELS_EN: Record<string, string> = {
+  "ai-drug-discovery": "AI Drug Discovery",
+  "computational-genomics": "Computational Genomics",
+  "databases-knowledge-graphs": "Databases & Knowledge Graphs",
+  evidence: "Evidence",
+  "gut-legacy": "Gut Microbiome",
+  "metagenomics-informatics": "Metagenomics Informatics",
+  "ml-biology": "ML × Biology",
+  "single-cell-omics": "Single-Cell Omics",
+  "structural-bioinformatics": "Structural Bioinformatics",
+  "systems-biology": "Systems Biology",
+  medicine: "Medicine",
+  "public-health": "Public Health",
+  biology: "Biology",
+  microbiology: "Microbiology & Immunology",
+  neuroscience: "Neuroscience",
+  oncology: "Oncology",
+  pharmacology: "Pharmacology & Biotech",
+  nutrition: "Nutrition",
+  other: "Other",
+};
+
 export function domainLabel(domain: string | undefined): string {
   if (!domain) return "";
+  if (getLang() === "en") return DOMAIN_LABELS_EN[domain] ?? domain;
   return DOMAIN_LABELS[domain] ?? domain;
 }
 

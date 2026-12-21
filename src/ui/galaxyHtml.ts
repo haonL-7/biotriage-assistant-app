@@ -1,6 +1,7 @@
 // Self-contained canvas viewer for the galaxy (adapted from aella-data-explorer's 3D scatter galaxy, MIT).
 // Visual/interaction spec by Claude (design advice only); implemented here. One tilted 3D spiral galaxy per domain.
 import type { GalaxyData } from "./galaxy.ts";
+import { getLang } from "./lang.ts";
 
 export interface GalaxyHtmlInput extends GalaxyData { labels: Record<string, string>; }
 
@@ -376,5 +377,14 @@ const PAGE = [
 
 export function buildGalaxyHtml(input: GalaxyHtmlInput): string {
   const json = JSON.stringify(input).replace(/</g, "\\u003c");
-  return PAGE.split("__DATA__").join(json);
+  let html = PAGE.split("__DATA__").join(json);
+  if (getLang() === "en") {
+    html = html
+      .split("' 篇 · '").join("' papers · '")
+      .split("' 篇'").join("' papers'")
+      .split("' 个星系'").join("' galaxies'")
+      .split("‹ 全景").join("‹ Overview")
+      .split("拖动 · 缩放 · 点星系").join("Drag · zoom · tap a galaxy");
+  }
+  return html;
 }

@@ -1,6 +1,12 @@
 // "端侧模型" sheet: pick a .gguf, enable / disable generation, unload; web shows an unavailable state.
-import { Ionicons } from "@expo/vector-icons";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Ionicons } from "@expo/vector-icons";
+import { ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
+import { Text } from "../i18n";
 import { Notice, PressableScale, Sheet, Toggle, type IconName } from "../components.tsx";
 import type { LocalLlm } from "../hooks.ts";
 import { MODEL_PRESETS, formatBytes } from "../../logic/models.ts";

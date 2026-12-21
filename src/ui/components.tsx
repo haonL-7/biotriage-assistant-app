@@ -1,6 +1,10 @@
 // Shared UI primitives: press feedback, fade-in, notices, bottom sheet, segmented control, toggle, typing dots.
-import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Ionicons } from "@expo/vector-icons";
+import { useEffect,
+  useRef,
+  useState,
+  type ReactNode } from "react";
 import {
   Animated,
   BackHandler,
@@ -10,12 +14,12 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   type PressableProps,
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { Text } from "./i18n";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, MAX_WIDTH, radius, shadow, space, type, fonts } from "./theme.ts";
 

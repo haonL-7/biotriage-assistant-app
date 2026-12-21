@@ -1,7 +1,12 @@
 // "历史对话" sheet: browse, reopen or delete persisted conversation threads.
-import { Ionicons } from "@expo/vector-icons";
+import {
+  Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
+import { Text } from "../i18n";
 import { formatImportedAt } from "../../logic/importParser.ts";
 import type { ThreadRecord } from "../../logic/threads.ts";
 import { PressableScale, Sheet } from "../components.tsx";

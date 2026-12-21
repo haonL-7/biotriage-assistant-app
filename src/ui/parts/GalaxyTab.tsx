@@ -1,7 +1,21 @@
 // 星图 Tab: full-screen galaxy canvas + RN overlays (search capsule / reset / domain legend / selected-paper card).
-import { Ionicons } from "@expo/vector-icons";
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { Animated, Easing, Keyboard, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import {
+  Ionicons } from "@expo/vector-icons";
+import { useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef } from "react";
+import { Animated,
+  Easing,
+  Keyboard,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from "react-native";
+import { Text, TextInput } from "../i18n";
 import { getCorpusDocs } from "../../data/corpus.ts";
 import { NATIVE_DRIVER } from "../components.tsx";
 import { domainLabel } from "../format.ts";

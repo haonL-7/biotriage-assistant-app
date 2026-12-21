@@ -1,7 +1,15 @@
 // "我的" tab — just the three things that matter: model, history, library. Plus a one-line footnote.
-import { Ionicons } from "@expo/vector-icons";
-import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
+import {
+  Ionicons } from "@expo/vector-icons";
+import { useCallback,
+  useEffect,
+  useState } from "react";
+import { ActivityIndicator,
+  Platform,
+  StyleSheet,
+  View,
+} from "react-native";
+import { Text, useLang, setLang } from "../i18n";
 import { Directory, File, Paths } from "expo-file-system";
 import { PressableScale, type IconName } from "../components.tsx";
 import { colors, space, fonts } from "../theme.ts";
@@ -159,12 +167,14 @@ function UpdateRow() {
   );
 }
 export default function ProfileTab({ memoryCount, corpusCount, domains, modelLabel, modelSub, threadCount, onOpenModel, onOpenHistory, onOpenLibrary }: Props) {
+  const lang = useLang();
   return (
     <View>
       <View style={styles.groupCard}>
         <Row icon="hardware-chip" tint={colors.white} bg={colors.moss} title="端侧模型" sub={modelLabel + " · " + modelSub} onPress={onOpenModel} />
         <Row icon="time" tint={colors.white} bg={colors.success} title="历史对话" sub={threadCount + " 个对话"} onPress={onOpenHistory} />
-        <Row icon="library" tint={colors.white} bg={colors.gold} title="文库" sub={corpusCount.toLocaleString("en-US") + " 篇论文 · " + domains + " 个领域 · " + memoryCount + " 条笔记"} onPress={onOpenLibrary} last />
+        <Row icon="library" tint={colors.white} bg={colors.gold} title="文库" sub={corpusCount.toLocaleString("en-US") + " 篇论文 · " + domains + " 个领域 · " + memoryCount + " 条笔记"} onPress={onOpenLibrary} />
+        <Row icon="language-outline" tint={colors.white} bg={colors.indigo} title={lang === "en" ? "Language" : "语言"} sub={lang === "en" ? "English · tap for 中文" : "中文 · tap for English"} onPress={() => setLang(lang === "en" ? "zh" : "en")} last />
       </View>
       <UpdateRow />
       <E5Row />

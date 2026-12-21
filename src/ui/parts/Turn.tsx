@@ -1,7 +1,14 @@
 // One question → answer exchange in the thread: question bubble, answer, notices and expandable sources.
-import { Ionicons } from "@expo/vector-icons";
-import { useState, type ReactNode } from "react";
-import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
+import {
+  Ionicons } from "@expo/vector-icons";
+import { useState,
+  type ReactNode } from "react";
+import { Linking,
+  Pressable,
+  StyleSheet,
+  View,
+} from "react-native";
+import { Text } from "../i18n";
 import { openableUrl, urlHost } from "../../logic/links.ts";
 import type { LocalCitation, QAResult, QAScope } from "../../logic/qa.ts";
 import { animateLayout, FadeIn, Notice, Skeleton, TypingDots } from "../components.tsx";
