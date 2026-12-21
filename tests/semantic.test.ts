@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createXlmrTokenizer } from "../src/logic/xlmrTokenizer.ts";
+import { createMarianTokenizer } from "../src/logic/marianTokenizer.ts";
 import { decodeSemanticIndex, rrfFuse, semanticTopK } from "../src/logic/semantic.ts";
 
 const appRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -43,4 +44,15 @@ test("semantic: XLM-R tokenizer matches the python-tokenizers ids for sample que
   assert.deepEqual(Array.from(tk.encode("单细胞去卷积有哪些方法？")), [0, 6, 9788, 139734, 1677, 31023, 53399, 87460, 5796, 32, 2]);
   const ids = Array.from(tk.encode("CRISPR 脱靶效应如何评估"));
   assert.equal(ids[0], 0); assert.equal(ids[ids.length - 1], 2); assert.ok(ids.length > 5);
+});
+
+test("semantic: Marian tokenizer ids match python-tokenizers for the zh-en query tokenizer", () => {
+  const vocab = readFileSync(join(appRoot, "assets/mt/vocab.txt"), "utf8");
+  const sbuf = readFileSync(join(appRoot, "assets/mt/scores.f32"));
+  const scores = new Float32Array(sbuf.buffer, sbuf.byteOffset, Math.floor(sbuf.byteLength / 4));
+  const tk = createMarianTokenizer(vocab, scores);
+  assert.deepEqual(Array.from(tk.encode("化疗和放疗的区别")), [7, 1154, 26555, 16, 3143, 26555, 11, 7446, 0]);
+  assert.deepEqual(Array.from(tk.encode("如何评估证据质量")), [7, 1068, 757, 2722, 5197, 0]);
+  assert.deepEqual(Array.from(tk.encode("CRISPR off-target effects")), [337, 35633, 15723, 1122, 15, 49587, 2118, 0]);
+  assert.equal(tk.decode([7, 1154, 26555, 16, 3143, 26555, 11, 7446, 0]), "化疗和放疗的区别");
 });

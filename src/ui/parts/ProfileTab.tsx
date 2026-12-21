@@ -7,6 +7,7 @@ import { PressableScale, type IconName } from "../components.tsx";
 import { colors, space, fonts } from "../theme.ts";
 import { BUILD_ID, BUILD_SHA } from "../../buildInfo.ts";
 import { downloadE5Model, e5ModelInstalled, E5_MODEL_MB } from "../../logic/e5";
+import { downloadMtModel, mtModelInstalled, MT_MB } from "../../logic/mt";
 import { formatSize, isNewer, mirrorUrls, parseUpdateInfo, UPDATE_APK_NAME, UPDATE_APK_URL, UPDATE_VERSION_URL, type UpdateInfo } from "../../logic/update.ts";
 
 interface Props {
@@ -34,6 +35,33 @@ function Row({ icon, tint, bg, title, sub, onPress, last }: { icon: IconName; ti
   );
 }
 
+function MtRow() {
+  const [installed, setInstalled] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => { setInstalled(mtModelInstalled()); }, []);
+  const onPress = useCallback(async () => {
+    if (busy || installed) return;
+    setBusy(true); setMsg(null);
+    try { await downloadMtModel(); setInstalled(mtModelInstalled()); }
+    catch (e) { setMsg("下载失败：" + (e instanceof Error ? e.message : String(e))); }
+    finally { setBusy(false); }
+  }, [busy, installed]);
+  if (Platform.OS !== "android") return null;
+  const sub = busy ? "下载中…（约 " + Math.round(MT_MB) + " MB）" : installed ? "已就绪 · 中文问题会自动翻译成英文再检索" : (msg ?? "未安装 · 点此下载（约 " + Math.round(MT_MB) + " MB，中→英查询翻译）");
+  return (
+    <View style={styles.updateWrap}>
+      <PressableScale onPress={() => { void onPress(); }} disabled={busy || installed} style={styles.row} accessibilityRole="button" accessibilityLabel="中英翻译模型">
+        <View style={[styles.rowIcon, { backgroundColor: colors.indigo }]}><Ionicons name={installed ? "checkmark" : "language-outline"} size={18} color={colors.white} /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.rowTitle}>中英翻译模型</Text>
+          <Text style={styles.rowSub}>{sub}</Text>
+        </View>
+        {busy ? <ActivityIndicator size="small" color={colors.moss} /> : installed ? null : <Ionicons name="chevron-forward" size={17} color="#C4C8D0" />}
+      </PressableScale>
+    </View>
+  );
+}
 function E5Row() {
   const [installed, setInstalled] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -140,6 +168,7 @@ export default function ProfileTab({ memoryCount, corpusCount, domains, modelLab
       </View>
       <UpdateRow />
       <E5Row />
+      <MtRow />
       <Text style={styles.foot}>语料：bioTriage 摘要 + Aella 生物医学子集（LAION / Inference.net，MIT）· 仅供研究辅助，不构成医疗建议</Text>
     </View>
   );

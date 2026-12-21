@@ -36,6 +36,8 @@ export interface QAInput {
   memoryIndex?: MemoryIndex | null;
   /** Optional semantic (multilingual embedding) hits, fused with BM25 via RRF when provided. */
   semanticHits?: ScoredDoc[] | null;
+  /** Optional translated query text (e.g. ZH→EN) appended to the corpus search only. */
+  retrievalText?: string;
 }
 
 export const MAX_HITS = 6;
@@ -110,10 +112,11 @@ export function answerQuery(input: QAInput): QAResult {
   }
   if (scope === "corpus" || scope === "all") {
     if (input.corpusIndex) {
-      let hits = input.corpusIndex.searchWithFallback(query, null, MAX_HITS, 3);
+      const tail = input.retrievalText ? " " + input.retrievalText : "";
+      let hits = input.corpusIndex.searchWithFallback(query + tail, null, MAX_HITS, 3);
       if (hits.length === 0) {
         const expanded = expandQueryForCorpus(query);
-        if (expanded !== query) hits = input.corpusIndex.searchWithFallback(expanded, null, MAX_HITS, 3);
+        if (expanded !== query) hits = input.corpusIndex.searchWithFallback(expanded + tail, null, MAX_HITS, 3);
       }
       const sem = input.semanticHits;
       if (sem && sem.length > 0) {
