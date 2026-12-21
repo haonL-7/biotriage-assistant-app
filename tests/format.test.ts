@@ -28,7 +28,7 @@ test("citationMeta: corpus shows domain · journal (year); memory shows source f
 });
 
 test("scopeSummary", () => {
-  assert.equal(scopeSummary("memory", 3, 503), "检索 3 条我的记忆");
+  assert.equal(scopeSummary("memory", 3, 503), "检索 3 条用户记忆");
   assert.equal(scopeSummary("corpus", 3, 503), "检索 503 篇站点论文");
   assert.equal(scopeSummary("all", 0, 503), "0 条记忆 + 503 篇论文");
 });

@@ -1,4 +1,4 @@
-// "资料库" sheet: manage 我的记忆 (import / delete) and browse the bundled 站点语料.
+// "资料库" sheet: manage 用户记忆 (import / delete) and browse the bundled 站点语料.
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
@@ -35,7 +35,7 @@ export function LibraryPane({ tab, onTab, library, corpus, onAskIn, onInteract }
     <View>
       <Segmented
         items={[
-          { key: "memory", label: "我的记忆", count: library.loaded ? String(library.docs.length) : undefined },
+          { key: "memory", label: "用户记忆", count: library.loaded ? String(library.docs.length) : undefined },
           { key: "corpus", label: "论文语料", count: String(corpus.stats.total) },
         ]}
         value={tab}
@@ -95,8 +95,8 @@ function MemoryPane({ library, onAsk }: { library: MemoryLibrary; onAsk: () => v
       <View style={styles.listHead}>
         <Text style={type.overline}>已导入 · {docs.length}</Text>
         {docs.length > 0 ? (
-          <Pressable onPress={onAsk} hitSlop={8} accessibilityRole="button" accessibilityLabel="在我的记忆中提问" style={({ pressed }) => [styles.askLink, pressed && { opacity: 0.6 }]}>
-            <Text style={styles.askLinkText}>在我的记忆中提问</Text>
+          <Pressable onPress={onAsk} hitSlop={8} accessibilityRole="button" accessibilityLabel="在用户记忆中提问" style={({ pressed }) => [styles.askLink, pressed && { opacity: 0.6 }]}>
+            <Text style={styles.askLinkText}>在用户记忆中提问</Text>
             <Ionicons name="arrow-forward" size={13} color={colors.moss} />
           </Pressable>
         ) : null}

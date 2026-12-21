@@ -136,8 +136,8 @@ export function answerQuery(input: QAInput): QAResult {
   if (!hasMemory) {
     notices.push(
       corpusSearched
-        ? "我的记忆为空，本次仅检索站点语料（" + input.corpusIndex!.docs.length + " 篇 bioTriage 论文）。"
-        : "我的记忆为空，请先在「我的记忆」页导入 .txt / .md / .json 资料。"
+        ? "用户记忆为空，本次仅检索站点语料（" + input.corpusIndex!.docs.length + " 篇 bioTriage 论文）。"
+        : "用户记忆为空，请先在「用户记忆」页导入 .txt / .md / .json 资料。"
     );
   }
 

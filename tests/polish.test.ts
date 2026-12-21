@@ -31,9 +31,9 @@ test("answerQuery: reuses a prebuilt memoryIndex (same result as building on the
   assert.ok(a.citations.length > 0 && a.citations.length <= MAX_CITATIONS);
 });
 
-test("answerQuery: empty memory notice points to the 「我的记忆」 tab", () => {
+test("answerQuery: empty memory notice points to the 「用户记忆」 tab", () => {
   const r = answerQuery({ query: "x", scope: "memory", memoryDocs: [], corpusIndex: null });
-  assert.ok(r.notice && r.notice.includes("「我的记忆」页"));
+  assert.ok(r.notice && r.notice.includes("「用户记忆」页"));
 });
 
 test("openableUrl / urlHost", () => {

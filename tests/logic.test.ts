@@ -83,10 +83,10 @@ test("qa: empty query and no hits", () => {
 test("qa: empty user memory + corpus search is called out", () => {
   const res = answerQuery({ query: "single cell deconvolution", scope: "corpus", memoryDocs: [], corpusIndex });
   assert.ok(res.citations.length > 0);
-  assert.ok(res.notice && res.notice.includes("我的记忆为空"));
+  assert.ok(res.notice && res.notice.includes("用户记忆为空"));
   assert.ok(res.notice!.includes("503"));
   const zh = answerQuery({ query: "单细胞去卷积", scope: "all", memoryDocs: [], corpusIndex });
-  assert.ok(zh.notice && zh.notice.includes("我的记忆为空"));
+  assert.ok(zh.notice && zh.notice.includes("用户记忆为空"));
 });
 
 test("qa: memory-only answers cite user notes; scope all keeps memory first", () => {

@@ -395,9 +395,9 @@ export default function AskScreen() {
           <View style={[styles.dockWrap, { paddingBottom: 8 + kb.inset }]}>
             <LinearGradient pointerEvents="none" colors={[colors.bg + "00", colors.bg]} style={styles.dockFade} />
             {scope === "memory" && memoryEmpty ? (
-              <Pressable onPress={() => openLibrary("memory")} accessibilityRole="button" accessibilityLabel="我的记忆为空，去导入资料" style={({ pressed }) => [styles.emptyHint, pressed && { opacity: 0.7 }]}>
+              <Pressable onPress={() => openLibrary("memory")} accessibilityRole="button" accessibilityLabel="用户记忆为空，去导入资料" style={({ pressed }) => [styles.emptyHint, pressed && { opacity: 0.7 }]}>
                 <Ionicons name="alert-circle" size={15} color={colors.amber} />
-                <Text style={styles.emptyHintText}>我的记忆还是空的，先导入资料</Text>
+                <Text style={styles.emptyHintText}>用户记忆还是空的，先导入资料</Text>
                 <Text style={styles.emptyHintAction}>导入</Text>
               </Pressable>
             ) : null}
@@ -438,7 +438,7 @@ export default function AskScreen() {
                   <Text style={styles.chipText}>{SCOPE_LABELS[scope]}</Text>
                   <Ionicons name="chevron-down" size={11} color={colors.ink3} />
                 </Pressable>
-                <Text style={styles.dockHint} numberOfLines={1}>{loaded ? "我的记忆 " + docs.length + " 条 · 论文 " + corpus.stats.total.toLocaleString("en-US") + " 篇" : "正在读取本地资料…"}</Text>
+                <Text style={styles.dockHint} numberOfLines={1}>{loaded ? "用户记忆 " + docs.length + " 条 · 论文 " + corpus.stats.total.toLocaleString("en-US") + " 篇" : "正在读取本地资料…"}</Text>
               </View>
             </View>
           </View>

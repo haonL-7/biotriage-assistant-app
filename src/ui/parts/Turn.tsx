@@ -176,7 +176,7 @@ function Sources({ citations }: { citations: LocalCitation[] }) {
       <View style={styles.srcHead}>
         <Text style={type.overline}>来源 · {citations.length}</Text>
         <View style={styles.legend}>
-          {hasMem ? <Legend color={colors.moss} label="我的记忆" /> : null}
+          {hasMem ? <Legend color={colors.moss} label="用户记忆" /> : null}
           {hasCorpus ? <Legend color={colors.indigo} label="站点语料" /> : null}
         </View>
       </View>
@@ -194,7 +194,7 @@ function Sources({ citations }: { citations: LocalCitation[] }) {
               onPress={() => toggle(key)}
               style={({ pressed }) => [styles.src, pressed && { backgroundColor: colors.mossTint }]}
               accessibilityRole="button"
-              accessibilityLabel={"来源 " + c.rank + "，" + (isMem ? "我的记忆" : "站点语料") + "：" + c.title}
+              accessibilityLabel={"来源 " + c.rank + "，" + (isMem ? "用户记忆" : "站点语料") + "：" + c.title}
               accessibilityHint={isOpen ? "收起原文" : "展开原文"}
               accessibilityState={{ expanded: isOpen }}
             >

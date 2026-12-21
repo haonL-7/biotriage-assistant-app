@@ -38,11 +38,11 @@ export function citationMeta(c: LocalCitation): string {
   return bits.join(" · ");
 }
 
-export const SCOPE_LABELS: Record<QAScope, string> = { all: "全部", memory: "我的记忆", corpus: "站点语料" };
+export const SCOPE_LABELS: Record<QAScope, string> = { all: "全部", memory: "用户记忆", corpus: "站点语料" };
 
 /** Short "what will be searched" line under the composer. */
 export function scopeSummary(scope: QAScope, memoryCount: number, corpusCount: number): string {
-  if (scope === "memory") return "检索 " + memoryCount + " 条我的记忆";
+  if (scope === "memory") return "检索 " + memoryCount + " 条用户记忆";
   if (scope === "corpus") return "检索 " + corpusCount + " 篇站点论文";
   return memoryCount + " 条记忆 + " + corpusCount + " 篇论文";
 }
