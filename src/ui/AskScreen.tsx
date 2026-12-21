@@ -26,6 +26,7 @@ import { llmProvider } from "../llm/provider";
 import { friendlyLlmError, stripThinking } from "../llm/output.ts";
 import { buildLlmMessages } from "../llm/prompt.ts";
 import { answerQuery, buildMemoryIndex, type QAScope } from "../logic/qa.ts";
+import { semanticHitsFor } from "../logic/e5";
 import { recentExcerpts, threadTitle, augmentQuery, newThreadId, type StoredTurn, type ThreadRecord, type HistoryExcerpt } from "../logic/threads.ts";
 import { loadThreads, saveThreads } from "../storage/threadStore.ts";
 import HistorySheet from "./parts/HistorySheet.tsx";
@@ -201,7 +202,9 @@ export default function AskScreen() {
     try {
       const retrievalQuery = augmentQuery(q, history);
       const corpusIndex = sc === "memory" ? null : await getCorpusIndexAsync();
-      const r = answerQuery({ query: retrievalQuery, scope: sc, memoryDocs: docsRef.current, corpusIndex, memoryIndex: memoryIndexRef.current });
+      let semanticHits = null;
+      if (sc !== "memory") { try { semanticHits = await semanticHitsFor(retrievalQuery); } catch { semanticHits = null; } }
+      const r = answerQuery({ query: retrievalQuery, scope: sc, memoryDocs: docsRef.current, corpusIndex, memoryIndex: memoryIndexRef.current, semanticHits });
       if (runIdRef.current !== id) return;
       const useLlm = llm.isActive() && r.citations.length > 0;
       patch(id, { result: r, llm: useLlm ? "" : null });

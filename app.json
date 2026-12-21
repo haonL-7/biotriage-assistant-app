@@ -48,7 +48,8 @@
           "imageWidth": 220,
           "resizeMode": "contain"
         }
-      ]
+      ],
+      "expo-asset"
     ]
   }
 }

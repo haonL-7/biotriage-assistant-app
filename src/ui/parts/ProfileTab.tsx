@@ -1,11 +1,12 @@
 // "我的" tab — just the three things that matter: model, history, library. Plus a one-line footnote.
 import { Ionicons } from "@expo/vector-icons";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Platform, StyleSheet, Text, View } from "react-native";
 import { Directory, File, Paths } from "expo-file-system";
 import { PressableScale, type IconName } from "../components.tsx";
 import { colors, space, fonts } from "../theme.ts";
 import { BUILD_ID, BUILD_SHA } from "../../buildInfo.ts";
+import { downloadE5Model, e5ModelInstalled, E5_MODEL_MB } from "../../logic/e5";
 import { formatSize, isNewer, mirrorUrls, parseUpdateInfo, UPDATE_APK_NAME, UPDATE_APK_URL, UPDATE_VERSION_URL, type UpdateInfo } from "../../logic/update.ts";
 
 interface Props {
@@ -33,6 +34,33 @@ function Row({ icon, tint, bg, title, sub, onPress, last }: { icon: IconName; ti
   );
 }
 
+function E5Row() {
+  const [installed, setInstalled] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => { setInstalled(e5ModelInstalled()); }, []);
+  const onPress = useCallback(async () => {
+    if (busy || installed) return;
+    setBusy(true); setMsg(null);
+    try { await downloadE5Model(); setInstalled(e5ModelInstalled()); }
+    catch (e) { setMsg("下载失败：" + (e instanceof Error ? e.message : String(e))); }
+    finally { setBusy(false); }
+  }, [busy, installed]);
+  if (Platform.OS !== "android") return null;
+  const sub = busy ? "下载中…（约 113 MB）" : installed ? "已就绪 · 中文语义检索已启用" : (msg ?? "未安装 · 点此下载（约 " + Math.round(E5_MODEL_MB) + " MB，中文语义检索）");
+  return (
+    <View style={styles.updateWrap}>
+      <PressableScale onPress={() => { void onPress(); }} disabled={busy || installed} style={styles.row} accessibilityRole="button" accessibilityLabel="语义检索模型">
+        <View style={[styles.rowIcon, { backgroundColor: colors.moss }]}><Ionicons name={installed ? "checkmark" : "search-outline"} size={18} color={colors.white} /></View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.rowTitle}>语义检索模型</Text>
+          <Text style={styles.rowSub}>{sub}</Text>
+        </View>
+        {busy ? <ActivityIndicator size="small" color={colors.moss} /> : installed ? null : <Ionicons name="chevron-forward" size={17} color="#C4C8D0" />}
+      </PressableScale>
+    </View>
+  );
+}
 function UpdateRow() {
   const [state, setState] = useState<"idle" | "checking" | "latest" | "available" | "downloading" | "ready" | "error">("idle");
   const [info, setInfo] = useState<UpdateInfo | null>(null);
@@ -111,6 +139,7 @@ export default function ProfileTab({ memoryCount, corpusCount, domains, modelLab
         <Row icon="library" tint={colors.white} bg={colors.gold} title="文库" sub={corpusCount.toLocaleString("en-US") + " 篇论文 · " + domains + " 个领域 · " + memoryCount + " 条笔记"} onPress={onOpenLibrary} last />
       </View>
       <UpdateRow />
+      <E5Row />
       <Text style={styles.foot}>语料：bioTriage 摘要 + Aella 生物医学子集（LAION / Inference.net，MIT）· 仅供研究辅助，不构成医疗建议</Text>
     </View>
   );

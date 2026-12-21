@@ -1,6 +1,7 @@
 // Pure Q&A orchestration: memory docs + bundled corpus index → extractive answer with citations.
 import { buildExtractiveAnswer, type Citation } from "../core/answer.ts";
 import { expandQueryForCorpus } from "./queryExpansion.ts";
+import { rrfFuse } from "./semantic.ts";
 import { MemoryIndex, type MemoryDoc } from "../core/memory.ts";
 import type { CorpusDoc, ScoredDoc } from "../core/types.ts";
 
@@ -33,6 +34,8 @@ export interface QAInput {
   corpusIndex: CorpusSearcher | null;
   /** Prebuilt index over `memoryDocs` (reuse across queries); built on the fly when omitted. */
   memoryIndex?: MemoryIndex | null;
+  /** Optional semantic (multilingual embedding) hits, fused with BM25 via RRF when provided. */
+  semanticHits?: ScoredDoc[] | null;
 }
 
 export const MAX_HITS = 6;
@@ -112,7 +115,16 @@ export function answerQuery(input: QAInput): QAResult {
         const expanded = expandQueryForCorpus(query);
         if (expanded !== query) hits = input.corpusIndex.searchWithFallback(expanded, null, MAX_HITS, 3);
       }
-      corpusHits.push(...hits);
+      const sem = input.semanticHits;
+      if (sem && sem.length > 0) {
+        // Hybrid retrieval: BM25 (exact terms) + multilingual embedding hits, fused with RRF.
+        const byId = new Map<string, ScoredDoc>();
+        for (const h of [...hits, ...sem]) byId.set(String(h.doc.id), h);
+        const fused = rrfFuse([hits.map((h) => String(h.doc.id)), sem.map((h) => String(h.doc.id))], 60, MAX_HITS);
+        corpusHits.push(...fused.map((f) => ({ score: f.score, doc: byId.get(f.id)!.doc })));
+      } else {
+        corpusHits.push(...hits);
+      }
       corpusSearched = true;
     } else {
       notices.push("站点语料未加载。");
