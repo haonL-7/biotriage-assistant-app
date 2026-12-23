@@ -91,7 +91,7 @@ const DECO_PER_GALAXY = 64;
 function computeCluster(domain: string, count: number, i: number, n: number, maxCount: number): GalaxyCluster {
   const rnd = mulberry32(hashStr(domain));
   // Fibonacci shell: bold 3D spread (x, y and a deep z axis), radius varying per galaxy.
-  const R3 = n > 1 ? 300 : 0;
+  const R3 = n > 1 ? 1000 : 0; // field galaxies 3.3x farther apart than the original 300
   const yy = n > 1 ? 1 - ((i + 0.5) * 2) / n : 0;
   const rr = Math.sqrt(Math.max(0, 1 - yy * yy));
   const th = i * 2.399963229728653 + 0.4;
@@ -99,8 +99,8 @@ function computeCluster(domain: string, count: number, i: number, n: number, max
   const size = 0.5 + 0.5 * Math.sqrt(count / maxCount);
   const color = galaxyColor(i);
   const radius = 78 * size;
-  const tiltX = (rnd() - 0.5) * 1.3;
-  const tiltZ = (rnd() - 0.5) * 1.1;
+  const tiltX = (rnd() - 0.5) * 2.3;
+  const tiltZ = (rnd() - 0.5) * 2.8;
   return {
     domain, count, color,
     core: mixHex(color, "#FFF4DC", 0.65),
@@ -112,10 +112,22 @@ function computeCluster(domain: string, count: number, i: number, n: number, max
   };
 }
 
-/** Organic galaxy disc: a filled stellar disc with a bulge, loose two/three-arm density waves and scattered field stars. */
+/** Organic 3D galaxy: thick stellar disc with loose density-wave arms, a spherical bulge and scattered halo stars. */
 function localOf(u1: number, u2: number, u3: number, u4: number, cl: GalaxyCluster): Point3D {
   const R = 100;
-  const field = u4 < 0.38;
+  if (u4 < 0.16) {
+    // Bulge: spherical, dense center
+    const r = R * 0.26 * Math.cbrt(u1);
+    const ct = 2 * u2 - 1; const st = Math.sqrt(Math.max(0, 1 - ct * ct)); const ph = u3 * Math.PI * 2;
+    return { x: r * st * Math.cos(ph), y: r * st * Math.sin(ph), z: r * ct * 1.05 };
+  }
+  if (u4 < 0.34) {
+    // Halo: far, flattened sphere of old stars
+    const r = R * (0.34 + 0.64 * Math.pow(u1, 0.5));
+    const ct = 2 * u2 - 1; const st = Math.sqrt(Math.max(0, 1 - ct * ct)); const ph = u3 * Math.PI * 2;
+    return { x: r * st * Math.cos(ph), y: r * st * Math.sin(ph), z: r * ct * 0.62 };
+  }
+  const field = u4 < 0.62;
   let r: number, th: number;
   if (field) {
     r = R * Math.pow(u1, 0.55);
@@ -127,8 +139,8 @@ function localOf(u1: number, u2: number, u3: number, u4: number, cl: GalaxyClust
     const spread = 0.5 + 0.75 * (r / R);
     th = (arm / cl.arms) * Math.PI * 2 + wind * (r / R) + (u2 - 0.5) * spread;
   }
-  // Thin disc with a thicker central bulge
-  const z = (u3 - 0.5) * 2 * (8 + 30 * Math.exp(-r / (R * 0.3)));
+  // Thick disc with a swelling bulge — enough volume that a galaxy reads as 3D, not a flat plate
+  const z = (u3 - 0.5) * 2 * (15 + 36 * Math.exp(-r / (R * 0.34)));
   return { x: Math.cos(th) * r, y: Math.sin(th) * r, z };
 }
 
