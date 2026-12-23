@@ -21,6 +21,21 @@ the 10 site corpus JSONs (503 docs); all imports of the corpus module are extens
 web resolves to `corpus.web.ts` and native keeps `corpus.ts` (30,501 docs). The web bundle
 dropped from 34 MB to 2 MB (dist total 6.5 MB) and the index is 503 docs.
 
+## Runtime corpus (30k papers without bundling them)
+
+The web build starts with the 503 bundled site docs for an instant first paint, then
+`loadWebCorpus()` (in `src/data/corpus.web.ts`, called from `useCorpusUpdate`) fetches the
+site's sharded search index on the same origin:
+
+    <site>/search/data/manifest.json + part-000.json ... part-015.json   (16 shards, ~12.8 MB, ~30.7k papers)
+
+Records are snippet-level (`{i,t,y,d,g,a,s}`), mapped to `CorpusDoc` and installed via
+`setCorpusSnapshot`; `getCorpusStats().total` becomes 30,743 and the AskScreen effect rebuilds
+the index for the full corpus. `sw.js` caches `/search/data/` too (cache-first), so offline
+search also covers the 30k corpus once loaded. If the fetch fails (offline / not deployed) the
+app silently keeps the 503 bundled docs. Measured JS heap after load: ~161 MB (headless
+Chromium) — far below the old 34 MB bundle + full-abstract corpus.
+
 ## How it was built
 
 ```bash

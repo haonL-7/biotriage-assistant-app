@@ -93,6 +93,9 @@ export function setCorpusSnapshot(docs: CorpusDoc[] | null, updatedAt: number | 
   index = null; indexFor = null; indexBuild = null;
 }
 
+/** Web only: load the site's sharded search index at runtime. No-op on native. */
+export async function loadWebCorpus(_force?: boolean): Promise<void> {}
+
 export function getCorpusDocs(): CorpusDoc[] {
   return snapshot ?? getBundledDocs();
 }

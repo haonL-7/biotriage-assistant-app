@@ -94,3 +94,62 @@ export function corpusDomainCounts(): { domain: string; count: number }[] {
   }
   return Array.from(counts, ([domain, count]) => ({ domain, count })).sort((a, b) => b.count - a.count);
 }
+
+// ---------- runtime corpus for the web build ----------
+// The 30k-paper corpus is NOT bundled into the JS (that made the bundle 34 MB and crashed
+// iPhone Safari). Instead, after first paint we fetch the site's sharded search index
+// (same origin, 16 shards, ~12 MB total, updated daily by CI):
+//   <site>/search/data/manifest.json + part-000.json ...
+// and swap it in as the corpus snapshot. Records are snippet-level (~180 chars), so memory
+// stays far below the old full-abstract bundle.
+let webLoading: Promise<void> | null = null;
+let webLoaded = false;
+
+function searchIndexBase(): string {
+  try {
+    if (typeof location !== "undefined") return new URL("../../search/data/", location.href).href;
+  } catch {}
+  return "../../search/data/";
+}
+
+export function loadWebCorpus(force?: boolean): Promise<void> {
+  if (webLoaded && !force) return Promise.resolve();
+  if (force) webLoading = null;
+  if (!webLoading) webLoading = loadWebCorpusInner();
+  return webLoading;
+}
+
+async function loadWebCorpusInner(): Promise<void> {
+  try {
+    const base = searchIndexBase();
+    const m = await (await fetch(base + "manifest.json")).json();
+    const shards = m && Array.isArray(m.shards) ? m.shards : [];
+    const out: CorpusDoc[] = [];
+    let next = 0;
+    const worker = async () => {
+      while (next < shards.length) {
+        const s = shards[next++];
+        try {
+          const arr = await (await fetch(base + s.name)).json();
+          if (!Array.isArray(arr)) continue;
+          for (const r of arr) {
+            if (!r || !r.t) continue;
+            out.push({
+              id: String(r.i || ""),
+              title: String(r.t),
+              abstract: String(r.a || ""),
+              domain: String(r.d || "other"),
+              year: r.y ? String(r.y) : "",
+              journal: String(r.g || ""),
+            });
+          }
+        } catch { /* skip a failed shard */ }
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    if (out.length > 0) {
+      setCorpusSnapshot(out, Date.now());
+      webLoaded = true;
+    }
+  } catch { /* offline or not deployed: keep the bundled 503-doc corpus */ }
+}
