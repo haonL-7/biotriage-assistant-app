@@ -73,3 +73,30 @@ compiled here (no macOS / EAS login on this machine) — the first iOS build mus
 - Privacy: no account, no uploads — App Privacy can be "Data Not Collected".
 - STATE SE-100M is **non-commercial** (Arc Research Institute State Model Non-Commercial
   License). A free app is fine; any paid/IAP version must clear the licence first.
+
+## The second iOS blocker (fixed): onnxruntime-c pod host is broken
+
+First EAS iOS simulator build (`eas build -p ios --profile simulator`) failed in `pod install`:
+
+    curl: (60) SSL: no alternative certificate subject name matches target host name 'download.onnxruntime.ai'
+
+`download.onnxruntime.ai` serves a `*.azureedge.net` certificate and 404s all pod archives
+(microsoft/onnxruntime#34408, open). Workaround (from that issue, confirmed on EAS):
+`plugins/withOrtLocalPod.js` (registered in `app.json`) runs during prebuild on the macOS
+worker and
+
+1. downloads `microsoft.ml.onnxruntime.1.30.0.nupkg` from nuget.org (official Microsoft build),
+2. extracts `runtimes/ios/native/onnxruntime.xcframework.zip` to `vendor/onnxruntime-c/`,
+3. copies the public headers to `vendor/onnxruntime-c/Headers/` and writes
+   `onnxruntime-c.podspec.json`,
+4. inserts `pod 'onnxruntime-c', :path => '../vendor/onnxruntime-c'` into the Podfile.
+
+`vendor/` is gitignored (242 MB extracted) and fetched at build time.
+
+After this, **the EAS iOS simulator build succeeds** (Build Succeeded, 2026-12-23):
+<https://expo.dev/accounts/biotriage/projects/biotriage-local/builds/c85151ef-92bb-491b-a99d-c80aacee9530>
+That verifies the code compiles for iOS with RN 0.88 / SDK 58 together with llama.rn 0.13 and the
+patched onnxruntime-react-native. It is a simulator artifact: running it needs a Mac; runtime
+behaviour on a device is still to be verified.
+
+Remove this workaround once `download.onnxruntime.ai` is fixed upstream.
