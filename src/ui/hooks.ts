@@ -301,6 +301,8 @@ export function useCorpusUpdate() {
   const [message, setMessage] = useState<string | null>(null);
   const busyRef = useRef(false);
 
+  const updateRef = useRef<() => Promise<void>>(async () => {});
+
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -311,6 +313,12 @@ export function useCorpusUpdate() {
       if (!alive) return;
       setStats(getCorpusStats());
       setStatus("idle");
+      // Daily auto-refresh when online: pull the channels in bioTriage-data/corpus/*.json and
+      // merge them, so freshly published papers join the corpus AND the star map (whose
+      // version is total:updatedAt) without the user pressing the button.
+      const statsNow = getCorpusStats();
+      const last = (rec && rec.updatedAt) || (statsNow.updatedAt ?? 0);
+      if (Date.now() - last > 20 * 60 * 60 * 1000) { void updateRef.current(); }
     })();
     return () => { alive = false; };
   }, []);
@@ -347,6 +355,7 @@ export function useCorpusUpdate() {
       setMessage("更新失败：" + errMsg(e) + "（仍在使用本地已有语料）");
     } finally { busyRef.current = false; }
   }, []);
+  updateRef.current = update;
 
   return { stats, status, message, update };
 }

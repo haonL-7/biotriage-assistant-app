@@ -65,7 +65,7 @@ test("models: formatBytes", () => {
 });
 
 test("corpusUpdate: urls have jsdelivr + raw fallback for every file", () => {
-  assert.equal(CORPUS_FILES.length, 10);
+  assert.equal(CORPUS_FILES.length, 18);
   for (const f of CORPUS_FILES) {
     const urls = corpusUrls(f);
     assert.ok(urls.every((u) => u.includes("bioTriage-data")));
