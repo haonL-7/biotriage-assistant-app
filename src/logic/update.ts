@@ -1,7 +1,7 @@
 // In-app update helpers for the Android APK (rolling GitHub release apk-latest).
 export const UPDATE_VERSION_URL = "https://github.com/haonL-7/biotriage-assistant-app/releases/download/apk-latest/version.json";
-export const UPDATE_APK_URL = "https://github.com/haonL-7/biotriage-assistant-app/releases/download/apk-latest/xingnian-android.apk";
-export const UPDATE_APK_NAME = "xingnian-android.apk";
+export const UPDATE_APK_URL = "https://github.com/haonL-7/biotriage-assistant-app/releases/download/apk-latest/baiwen-android.apk";
+export const UPDATE_APK_NAME = "baiwen-android.apk";
 // GitHub release downloads are very slow on some networks (CN); these public mirrors prepend the same URL.
 export const UPDATE_MIRRORS = ["https://ghfast.top/", "https://gh-proxy.com/"];
 export function mirrorUrls(url: string): string[] { return UPDATE_MIRRORS.map((m) => m + url); }

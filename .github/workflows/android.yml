@@ -63,13 +63,14 @@ jobs:
         run: |
           set -euo pipefail
           APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
-          cp "$APK" xingnian-android.apk
-          SIZE=$(stat -c%s xingnian-android.apk)
+          cp "$APK" baiwen-android.apk
+          cp "$APK" xingnian-android.apk  # legacy name: old installs still poll this URL
+          SIZE=$(stat -c%s baiwen-android.apk)
           node -e "const fs=require('fs'); const j=JSON.parse(fs.readFileSync('version.json','utf8')); j.size=Number('$SIZE'); fs.writeFileSync('version.json', JSON.stringify(j));"
-          NOTES="xingnian Android APK, auto-built from ${GITHUB_SHA::7}; size ${SIZE} bytes"
+          NOTES="Baiwen (拜文) Android APK, auto-built from ${GITHUB_SHA::7}; size ${SIZE} bytes"
           if gh release view apk-latest >/dev/null 2>&1; then
-            gh release upload apk-latest xingnian-android.apk version.json --clobber
+            gh release upload apk-latest baiwen-android.apk xingnian-android.apk version.json --clobber
             gh release edit apk-latest --notes "$NOTES"
           else
-            gh release create apk-latest xingnian-android.apk version.json --title "xingnian Android APK (latest)" --notes "$NOTES" --prerelease
+            gh release create apk-latest baiwen-android.apk xingnian-android.apk version.json --title "Baiwen (拜文) Android APK (latest)" --notes "$NOTES" --prerelease
           fi
