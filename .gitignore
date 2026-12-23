@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# generated at prebuild by plugins/withOrtLocalPod.js (onnxruntime-c from NuGet)
+/vendor/

@@ -54,7 +54,8 @@
           "resizeMode": "contain"
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "./plugins/withOrtLocalPod.js"
     ],
     "extra": {
       "eas": {
