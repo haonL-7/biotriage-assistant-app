@@ -23,7 +23,13 @@ export function initLang(): void {
   try {
     if (typeof localStorage !== "undefined") {
       const v = localStorage.getItem(STORAGE_KEY);
-      if (v === "en" || v === "zh") lang = v;
+      if (v === "en" || v === "zh") { lang = v; return; }
+    }
+  } catch {}
+  // No stored preference: follow the device language (English unless the system is Chinese).
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.language === "string" && !/^zh/i.test(navigator.language)) {
+      lang = "en";
     }
   } catch {}
 }
