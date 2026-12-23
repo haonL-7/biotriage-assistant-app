@@ -2,6 +2,7 @@
 // RN → page messages go through iframe.contentWindow.postMessage, queued until the page reports `ready`.
 import { createElement, useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react";
 import { View } from "react-native";
+import { useLang } from "../i18n";
 import { getCorpusDocs } from "../../data/corpus";
 import { domainLabel } from "../format.ts";
 import { buildGalaxy, type GalaxyHandle, type GalaxyInMsg, type GalaxySelection } from "../galaxy.ts";
@@ -18,6 +19,7 @@ export interface GalaxyProps {
 }
 
 export default function Galaxy({ height = 320, fill, version, paused, onSelect, onInteractionChange, onFocusChange, ref }: GalaxyProps) {
+  const lang = useLang(); // rebuild the canvas HTML labels when the language changes
   const pausedRef = useRef(false);
   const { html, label } = useMemo(() => {
     const data = buildGalaxy(getCorpusDocs());
@@ -27,7 +29,7 @@ export default function Galaxy({ height = 320, fill, version, paused, onSelect, 
       html: buildGalaxyHtml({ ...data, labels }),
       label: "语料星图：" + data.total + " 篇论文，" + data.clusters.length + " 个领域，可拖动旋转、点星系放大",
     };
-  }, [version]);
+  }, [version, lang]);
 
   const frameRef = useRef<HTMLIFrameElement | null>(null);
   const ready = useRef(false);

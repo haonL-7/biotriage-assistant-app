@@ -2,6 +2,7 @@
 // Each domain is a tilted 3D galaxy; galaxies are spread through a 3D shell (bold z spread).
 // Shares the coordinate transform with the embedded canvas viewer (`galaxyHtml.ts`) and the RN search (`searchDocs`).
 import type { CorpusDoc } from "../core/types.ts";
+import { getLang } from "./lang.ts";
 
 export interface Point3D { x: number; y: number; z: number; }
 
@@ -328,7 +329,8 @@ export function paperMeta(domainText: string, year?: number | null): string {
 /** Question sent to 问答 when the user taps「就此提问」 — the title keeps retrieval anchored on the paper. */
 export function paperQuestion(title: string): string {
   const t = title.trim().replace(/\s+/g, " ");
-  return t ? "这篇论文讲了什么？《" + t + "》" : "";
+  if (!t) return "";
+  return getLang() === "en" ? "What is this paper about? " + t : "这篇论文讲了什么？《" + t + "》";
 }
 
 export function abstractOf(docs: CorpusDoc[], id: string): string {

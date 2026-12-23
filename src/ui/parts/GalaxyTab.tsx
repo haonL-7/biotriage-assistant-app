@@ -15,7 +15,7 @@ import { Animated,
   StyleSheet,
   View,
 } from "react-native";
-import { Text, TextInput } from "../i18n";
+import { Text, TextInput, useLang } from "../i18n";
 import { getCorpusDocs } from "../../data/corpus";
 import { NATIVE_DRIVER } from "../components.tsx";
 import { domainLabel } from "../format.ts";
@@ -30,10 +30,11 @@ const GOLD = "rgba(243,220,140,0.55)";
 const pad = (n: number) => n.toLocaleString("en-US");
 
 export default function GalaxyTab({ version, onAskPaper, active = true }: { version: string; onAskPaper: (title: string) => void; active?: boolean }) {
+  const lang = useLang(); // re-render legend/canvas labels when the app language changes
   const galaxy = useRef<GalaxyHandle>(null);
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const docs = useMemo(() => getCorpusDocs(), [version]);
-  const legend = useMemo(() => legendItems(buildGalaxy(docs).clusters, domainLabel), [docs]);
+  const legend = useMemo(() => legendItems(buildGalaxy(docs).clusters, domainLabel), [docs, lang]);
   const colorOf = useMemo(() => new Map(legend.map((l) => [l.domain, l.color] as [string, string])), [legend]);
 
   const [q, setQ] = useState("");

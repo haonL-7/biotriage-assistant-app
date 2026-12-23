@@ -2,6 +2,7 @@
 // RN → page messages go through injectJavaScript(__galaxyMsg(...)), queued until the page reports `ready`.
 import { useEffect, useImperativeHandle, useMemo, useRef, type ComponentRef, type Ref } from "react";
 import { StyleSheet, View } from "react-native";
+import { useLang } from "../i18n";
 import { WebView } from "react-native-webview";
 import { getCorpusDocs } from "../../data/corpus";
 import { domainLabel } from "../format.ts";
@@ -19,6 +20,7 @@ export interface GalaxyProps {
 }
 
 export default function Galaxy({ height = 320, fill, version, paused, onSelect, onInteractionChange, onFocusChange, ref }: GalaxyProps) {
+  const lang = useLang(); // rebuild the canvas HTML labels when the language changes
   const pausedRef = useRef(false);
   const { html, label } = useMemo(() => {
     const data = buildGalaxy(getCorpusDocs());
@@ -28,7 +30,7 @@ export default function Galaxy({ height = 320, fill, version, paused, onSelect, 
       html: buildGalaxyHtml({ ...data, labels }),
       label: "语料星图：" + data.total + " 篇论文，" + data.clusters.length + " 个领域，可拖动旋转、点星系放大",
     };
-  }, [version]);
+  }, [version, lang]);
 
   const webRef = useRef<ComponentRef<typeof WebView>>(null);
   const ready = useRef(false);
