@@ -13,7 +13,7 @@ import { loadMemoryDocs, saveMemoryDocs } from "../storage/memoryStore.ts";
 import { fileNameForPreset, type InstalledModel, type ModelPreset } from "../logic/models.ts";
 import { CORPUS_FILES, corpusUrls, extractDocs, mergeCorpusDocs } from "../logic/corpusUpdate.ts";
 import { loadCorpusUpdate, saveCorpusUpdate } from "../storage/corpusStore.ts";
-import { getBundledDocs, getCorpusDocs, getCorpusStats, setCorpusSnapshot } from "../data/corpus.ts";
+import { getBundledDocs, getCorpusDocs, getCorpusStats, setCorpusSnapshot } from "../data/corpus";
 import { DEFAULT_SETTINGS, loadSettings, saveSettings, type AppSettings } from "../storage/settings.ts";
 import { animateLayout } from "./components.tsx";
 

@@ -11,7 +11,7 @@ import { ActivityIndicator,
 import { Text } from "../i18n";
 import { CORPUS_DOC_COUNT } from "../../constants.ts";
 import type { MemoryDoc } from "../../core/memory.ts";
-import { corpusDomainCounts } from "../../data/corpus.ts";
+import { corpusDomainCounts } from "../../data/corpus";
 import { formatImportedAt } from "../../logic/importParser.ts";
 import { animateLayout, FadeIn, Notice, PressableScale, Segmented, Sheet, type IconName } from "../components.tsx";
 import Galaxy from "./Galaxy";

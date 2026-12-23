@@ -3,7 +3,7 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, type ComponentRef, type Ref } from "react";
 import { StyleSheet, View } from "react-native";
 import { WebView } from "react-native-webview";
-import { getCorpusDocs } from "../../data/corpus.ts";
+import { getCorpusDocs } from "../../data/corpus";
 import { domainLabel } from "../format.ts";
 import { buildGalaxy, galaxyInjectScript, type GalaxyHandle, type GalaxyInMsg, type GalaxySelection } from "../galaxy.ts";
 import { buildGalaxyHtml } from "../galaxyHtml.ts";

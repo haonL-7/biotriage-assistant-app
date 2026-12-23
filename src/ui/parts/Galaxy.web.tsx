@@ -2,7 +2,7 @@
 // RN → page messages go through iframe.contentWindow.postMessage, queued until the page reports `ready`.
 import { createElement, useEffect, useImperativeHandle, useMemo, useRef, type Ref } from "react";
 import { View } from "react-native";
-import { getCorpusDocs } from "../../data/corpus.ts";
+import { getCorpusDocs } from "../../data/corpus";
 import { domainLabel } from "../format.ts";
 import { buildGalaxy, type GalaxyHandle, type GalaxyInMsg, type GalaxySelection } from "../galaxy.ts";
 import { buildGalaxyHtml } from "../galaxyHtml.ts";

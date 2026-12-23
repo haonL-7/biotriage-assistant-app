@@ -10,6 +10,17 @@ Works in iPhone Safari (and as an installed PWA): Ask (extractive retrieval over
 Does not work on web: on-device LLM (`llama.rn` is native) and SE-100M ONNX inference
 (`onnxruntime` is stubbed on web) — the Cell tab shows the web notice.
 
+## Why the first PWA crashed on iPhone (and the fix)
+
+The first web export inlined the full 33 MB Aella corpus (29,998 docs) into the single JS
+bundle (34 MB) and built the 30,501-doc index at startup. On iPhone Safari / standalone PWA
+that is enough memory pressure for WebKit to kill and reload the page.
+
+Fix: `src/data/corpus.web.ts` (platform-specific module picked by Metro for web) loads only
+the 10 site corpus JSONs (503 docs); all imports of the corpus module are extensionless so
+web resolves to `corpus.web.ts` and native keeps `corpus.ts` (30,501 docs). The web bundle
+dropped from 34 MB to 2 MB (dist total 6.5 MB) and the index is 503 docs.
+
 ## How it was built
 
 ```bash
@@ -27,5 +38,15 @@ npx expo export --platform web --clear
 `lang.ts` falls back to the device language (`navigator.language`) when no
 `biotriage.lang` preference is stored, so the PWA opens in English on non-Chinese phones.
 
-Cache version: bump `CACHE` in `app/pwa/sw.js` (e.g. `baiwen-pwa-v2`) when shipping a new
+Cache version: bump `CACHE` in `scripts/pwa-assets/sw.js` (e.g. `baiwen-pwa-v2`) when shipping a new
 bundle so installed PWAs refresh.
+
+## Reproducible build
+
+```bash
+npx expo export --platform web --clear
+node scripts/pwa-postprocess.js          # copies scripts/pwa-assets/{manifest.webmanifest,sw.js,icons} into dist/, patches index.html
+# copy dist/* -> <site repo>/app/pwa/   (git add -f app/pwa/assets/node_modules — that path matches the node_modules gitignore rule)
+```
+
+The current PWA uses `CACHE = 'baiwen-pwa-v2'` in `scripts/pwa-assets/sw.js`.

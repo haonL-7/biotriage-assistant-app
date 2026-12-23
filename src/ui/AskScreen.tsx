@@ -26,8 +26,8 @@ import {
 } from "react-native";
 import { Text, TextInput, useLang } from "./i18n";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getCorpusIndexAsync } from "../data/corpus.ts";
-import { corpusDomainCounts } from "../data/corpus.ts";
+import { getCorpusIndexAsync } from "../data/corpus";
+import { corpusDomainCounts } from "../data/corpus";
 import { llmProvider } from "../llm/provider";
 import { friendlyLlmError, stripThinking } from "../llm/output.ts";
 import { buildLlmMessages } from "../llm/prompt.ts";

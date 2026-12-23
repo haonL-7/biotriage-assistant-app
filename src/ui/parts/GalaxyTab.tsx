@@ -16,7 +16,7 @@ import { Animated,
   View,
 } from "react-native";
 import { Text, TextInput } from "../i18n";
-import { getCorpusDocs } from "../../data/corpus.ts";
+import { getCorpusDocs } from "../../data/corpus";
 import { NATIVE_DRIVER } from "../components.tsx";
 import { domainLabel } from "../format.ts";
 import {

@@ -1,7 +1,7 @@
 // multilingual-e5-small semantic search over the corpus — native only (ONNX Runtime + expo-asset + expo-file-system).
 import { Asset } from "expo-asset";
 import { Directory, File, Paths } from "expo-file-system";
-import { getCorpusDocs } from "../data/corpus.ts";
+import { getCorpusDocs } from "../data/corpus";
 import { decodeSemanticIndex, semanticTopK, type SemanticIndex } from "./semantic.ts";
 import { createXlmrTokenizer, type XlmrTokenizer } from "./xlmrTokenizer.ts";
 import { mirrorUrls } from "./update.ts";
