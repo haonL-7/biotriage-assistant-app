@@ -55,6 +55,12 @@
         }
       ],
       "expo-asset"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "d6777b64-f98c-45d7-8188-5d7c6ae8c9ca"
+      }
+    },
+    "owner": "biotriage"
   }
 }
