@@ -167,19 +167,27 @@ export default function AskScreen() {
     return () => sub.remove();
   }, [tab]);
 
+  // Restored threads are loaded asynchronously. If the user has already started typing/asking
+  // (or opened/cleared a thread) before the read resolves, do NOT replace the visible turns with
+  // the previously saved thread - otherwise the fresh question is overwritten by the old Q&A
+  // (that was the "new question still shows the previous round's answer" bug).
+  const interactedRef = useRef(false);
+
   useEffect(() => {
     let alive = true;
     loadThreads().then((list) => {
       if (!alive) return;
       threadsRef.current = list;
       setThreads(list);
-      const first = list[0];
-      if (first) {
-        currentThreadIdRef.current = first.id;
-        setCurrentThreadId(first.id);
-        const restored: TurnData[] = first.turns.map((t) => ({ id: t.id, query: t.query, scope: t.scope, result: t.result, llm: t.llm, llmNote: null, llmError: null, stopped: t.stopped }));
-        runIdRef.current = Math.max(runIdRef.current, ...restored.map((t) => t.id));
-        setTurns(restored);
+      if (!interactedRef.current) {
+        const first = list[0];
+        if (first) {
+          currentThreadIdRef.current = first.id;
+          setCurrentThreadId(first.id);
+          const restored: TurnData[] = first.turns.map((t) => ({ id: t.id, query: t.query, scope: t.scope, result: t.result, llm: t.llm, llmNote: null, llmError: null, stopped: t.stopped }));
+          runIdRef.current = Math.max(runIdRef.current, ...restored.map((t) => t.id));
+          setTurns(restored);
+        }
       }
       setThreadsLoaded(true);
     });
@@ -252,6 +260,7 @@ export default function AskScreen() {
     if (busyRef.current) return;
     const q = raw.trim();
     if (!q) return;
+    interactedRef.current = true;
     const sc = scopeOverride ?? scope;
     if (scopeOverride) setScope(scopeOverride);
     busyRef.current = true;
@@ -273,6 +282,7 @@ export default function AskScreen() {
   };
 
   const clearThread = () => {
+    interactedRef.current = true;
     if (generatingRef.current) stop();
     runIdRef.current += 1;
     setTurns([]);
@@ -285,6 +295,7 @@ export default function AskScreen() {
   const openThread = (id: string) => {
     const rec = threadsRef.current.find((x) => x.id === id);
     if (!rec) return;
+    interactedRef.current = true;
     if (generatingRef.current) stop();
     runIdRef.current += 1;
     currentThreadIdRef.current = id;
